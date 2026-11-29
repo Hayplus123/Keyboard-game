@@ -8,7 +8,7 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap');
   :root{--bg:#10162d;--panel:rgba(19,27,54,.88);--line:rgba(255,255,255,.12);--white:#f7f8ff;--muted:#aab5d4;--pink:#ff78b9;--purple:#a78bfa;--blue:#71d8ff;--gold:#ffd56a;--green:#76efbc;--shadow:0 18px 50px rgba(3,8,25,.35)}
-  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:Nunito,system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0;color:inherit}
+  *{box-sizing:border-box}button,input,select{touch-action:manipulation} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:Nunito,system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0;color:inherit}
   #game{position:fixed;inset:0;display:block;outline:none} #game canvas{display:block;width:100%;height:100%}
   .hidden{display:none!important}.glass{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:18px}
   #topbar{position:fixed;left:18px;right:18px;top:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none;z-index:5}
@@ -23,8 +23,17 @@
   .overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,rgba(88,79,156,.26),rgba(6,10,25,.88) 62%);backdrop-filter:blur(11px)}.modal{width:min(480px,100%);padding:25px}.modal.wide{width:min(650px,100%)}.eyebrow{font-size:10px;color:#9eabce;letter-spacing:.18em;font-weight:1000;text-transform:uppercase}.modal h1{font-size:30px;line-height:1.03;margin:8px 0 8px;letter-spacing:-.03em}.modal p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 15px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:11px;font-weight:1000;color:#cbd5f4}.field input{width:100%;padding:12px 13px;background:rgba(5,10,28,.6);border:1px solid rgba(255,255,255,.14);border-radius:11px;color:white;outline:none}.field input:focus{border-color:#9f8bff;box-shadow:0 0 0 3px #9f8bff22}.row-buttons{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}.primary{background:linear-gradient(110deg,#ff82b8,#a78bfa 57%,#6bdfff);color:#161a36;font-weight:1000;padding:12px 18px;border-radius:12px;box-shadow:0 8px 22px #a487ff33;transition:.15s transform}.primary:hover{transform:translateY(-2px)}.secondary{background:rgba(255,255,255,.08);border:1px solid var(--line);padding:11px 15px;border-radius:12px;font-weight:900}.text-btn{background:transparent;color:#aebcf2;text-decoration:underline;font-size:12px;font-weight:900;padding:8px}.notice{font-size:11px;color:#b7c2e1;background:rgba(255,255,255,.055);padding:10px 12px;border-radius:10px;border:1px solid var(--line);line-height:1.5;margin-top:12px}.mode-switch{display:flex;gap:6px;background:rgba(255,255,255,.06);padding:4px;border-radius:12px;margin:13px 0}.mode-switch button{flex:1;padding:9px;border-radius:9px;background:transparent;font-size:12px;font-weight:1000;color:var(--muted)}.mode-switch button.active{background:rgba(255,255,255,.14);color:white}
   .shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.shop-card{padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.045)}.shop-card h3{font-size:13px;margin:0 0 4px}.shop-card p{font-size:10px;margin:0 0 9px}.shop-card button{width:100%;padding:8px;border-radius:9px;background:rgba(255,255,255,.12);font-size:11px;font-weight:1000}.shop-card button:disabled{opacity:.35;cursor:not-allowed}.setting-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);gap:10px;font-size:12px;font-weight:900}.setting-row select{background:#202a4d;color:white;border:1px solid var(--line);border-radius:8px;padding:7px}.online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ef2b7;box-shadow:0 0 10px #7ef2b7;margin-right:5px}.offline-dot{background:#ffbd72;box-shadow:0 0 10px #ffbd72}
   #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#10162d;transition:opacity .4s}.loader{text-align:center}.loader-logo{font-size:38px;font-weight:1000;letter-spacing:-.05em;background:linear-gradient(90deg,#ff8abf,#b29aff,#76e3ff);color:transparent;background-clip:text}.loader-bar{width:180px;height:5px;margin:15px auto;background:#ffffff18;border-radius:20px;overflow:hidden}.loader-bar:after{content:"";display:block;width:45%;height:100%;background:linear-gradient(90deg,#ff8abf,#76e3ff);animation:load 1.2s ease-in-out infinite}@keyframes load{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+  #mobileControls{position:fixed;inset:0;z-index:8;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;}
+  #joystickBase{position:absolute;left:22px;bottom:24px;width:132px;height:132px;border-radius:50%;background:rgba(12,20,45,.42);border:2px solid rgba(255,255,255,.28);box-shadow:0 8px 24px #07102766;pointer-events:auto;touch-action:none;}
+  #joystickThumb{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(135deg,#fff,#a9c9ff);border:2px solid #ffffffaa;box-shadow:0 4px 14px #0005;}
+  .mobile-action{position:absolute;right:22px;width:76px;height:76px;border-radius:50%;pointer-events:auto;touch-action:none;background:rgba(23,37,75,.78);border:2px solid rgba(255,255,255,.32);box-shadow:0 8px 24px #07102766;font-weight:1000;font-size:12px;display:grid;place-items:center;text-align:center;}
+  #mobileFly{bottom:28px;background:linear-gradient(135deg,#6bdfffdd,#9a8bffdd);color:#111932;}
+  #mobileInteract{bottom:114px;background:linear-gradient(135deg,#ffd56add,#ff8fbdde);color:#2c1c3a;}
+  #mobileSprint{bottom:200px;width:64px;height:64px;right:28px;font-size:10px;}
+  #mobileControls .mobile-action:active{transform:scale(.94)}
+  @media(pointer:coarse),(max-width:760px){#mobileControls{display:block}#bottom-hud{display:none!important}#rightpanel{top:104px;bottom:auto;right:8px;width:142px;padding:8px}#leftpanel{top:auto;bottom:166px;left:8px;width:auto;padding:6px;display:flex;gap:4px}#leftpanel .menu-btn{padding:8px}#leftpanel .menu-btn .txt{display:none}#leftpanel .menu-divider{display:none}#topbar{left:7px;right:7px;top:7px;gap:5px}.brand{padding:6px 8px}.brand-mark{width:26px;height:26px}.brand-name{font-size:10px}.stats{gap:4px}.stat{min-width:64px;padding:5px 7px}.stat-value{font-size:14px}.stat-label{font-size:7px}.top-actions{gap:4px}.icon-btn{padding:7px 9px}.modal{max-height:88vh;overflow:auto;padding:18px}.modal h1{font-size:23px}}
   @media(max-width:900px){#rightpanel{right:10px;top:106px;width:185px}#leftpanel{left:10px;top:106px;width:160px}.stat{min-width:90px;padding:8px 10px}.stat-value{font-size:17px}.brand-sub{display:none}}
-  @media(max-width:650px){#topbar{left:8px;right:8px;top:8px;flex-wrap:wrap}.brand{padding:7px 9px}.brand-mark{width:30px;height:30px}.brand-name{font-size:11px}.stats{order:3;width:100%;justify-content:flex-start}.stat{min-width:80px;padding:6px 8px}.stat-value{font-size:15px}.stat-label{font-size:8px}.top-actions{margin-left:auto}.icon-btn{padding:8px 10px}#leftpanel{top:auto;bottom:78px;left:8px;width:auto;padding:7px;display:flex;gap:5px}#leftpanel .menu-btn{width:auto;padding:9px}.menu-btn .txt{display:none}#leftpanel .menu-divider{display:none}#rightpanel{top:auto;bottom:78px;right:8px;width:160px;padding:10px}#bottom-hud{bottom:8px;width:calc(100% - 18px);justify-content:center}.tip{font-size:9px;padding:7px 9px}.shop-grid{grid-template-columns:1fr}.modal h1{font-size:25px}}
+  @media(max-width:650px){#topbar{left:8px;right:8px;top:8px;flex-wrap:wrap}.brand{padding:7px 9px}.brand-mark{width:30px;height:30px}.brand-name{font-size:11px}.stats{order:3;width:100%;justify-content:flex-start}.stat{min-width:80px;padding:6px 8px}.stat-value{font-size:15px}.stat-label{font-size:8px}.top-actions{margin-left:auto}.icon-btn{padding:8px 10px}#leftpanel{top:112px;bottom:auto;left:8px;width:auto;padding:7px;display:flex;gap:5px}#leftpanel .menu-btn{width:auto;padding:9px}.menu-btn .txt{display:none}#leftpanel .menu-divider{display:none}#rightpanel{top:112px;bottom:auto;right:8px;width:160px;padding:10px}#bottom-hud{bottom:8px;width:calc(100% - 18px);justify-content:center}.tip{font-size:9px;padding:7px 9px}.shop-grid{grid-template-columns:1fr}.modal h1{font-size:25px}}
 </style>
 </head>
 <body>
@@ -51,11 +60,17 @@
   <div class="small-row"><span>Experience</span><strong id="xpText">0 / 100</strong></div>
   <div class="progress-line"><div id="xpFill" class="progress-fill"></div></div>
   <div class="small-row" style="margin-top:10px"><span>Rebirth multiplier</span><strong id="multiText" class="pink-text">x1</strong></div>
-  <div class="small-row" style="margin-top:7px"><span>Wing power</span><strong id="wingPowerText" class="blue-text">1</strong></div>
+  <div class="small-row" style="margin-top:7px"><span>Wing power</span><strong id="wingPowerText" class="blue-text">1</strong></div><div class="small-row" style="margin-top:7px"><span>Flight time</span><strong id="flightTimeText" class="blue-text">7.2s</strong></div>
   <div class="small-row" style="margin-top:7px"><span>Island</span><strong id="islandText">Keyboard Cove</strong></div>
   <div style="margin-top:11px"><span class="pill"><span class="online-dot offline-dot" id="connectionDot"></span><span id="connectionText">LOCAL DEMO</span></span></div>
 </div>
-<div id="bottom-hud" class="hidden"><div class="tip glass"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> move · <span class="keycap">SPACE</span> fly · <span class="keycap">SHIFT</span> sprint · <span class="keycap">E</span> interact · <span class="keycap">ESC</span> menu</div></div>
+<div id="bottom-hud" class="hidden"><div class="tip glass"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> move · <span class="keycap">SPACE</span> one-tap flight · <span class="keycap">SHIFT</span> sprint · <span class="keycap">E</span> interact · <span class="keycap">ESC</span> menu</div></div>
+<div id="mobileControls" class="hidden" aria-label="Touch controls">
+  <div id="joystickBase"><div id="joystickThumb"></div></div>
+  <button id="mobileSprint" class="mobile-action" type="button">RUN</button>
+  <button id="mobileInteract" class="mobile-action" type="button">INTERACT</button>
+  <button id="mobileFly" class="mobile-action" type="button">FLY<br>ONE TAP</button>
+</div>
 <div id="centerPrompt"></div><div id="toast"></div>
 
 <div id="accountOverlay" class="overlay">
@@ -75,7 +90,18 @@
 <div id="pauseOverlay" class="overlay hidden"><div class="modal glass"><div class="eyebrow">PAUSED</div><h1>Take a breather.</h1><p>Your progress is saved locally as you play. Online saving runs when the backend is connected.</p><div class="row-buttons"><button class="primary" id="resumeBtn">RESUME</button><button class="secondary" id="pauseSettingsBtn">SETTINGS</button><button class="secondary" id="returnHomeBtn">RETURN TO HOME</button></div></div></div>
 <div id="shopOverlay" class="overlay hidden"><div class="modal wide glass"><div class="eyebrow">FLIGHT COLLECTION</div><h1>Wing shop 🪽</h1><p>Each wing improves flight lift and range. Buy them in order; the next wing costs twice as many trophies.</p><div class="small-row" style="margin:5px 0 13px"><span>Your trophies</span><strong id="shopTrophies" class="gold-text">0</strong></div><div class="shop-grid" id="wingCards"></div><div class="row-buttons"><button class="secondary" data-close="shopOverlay">CLOSE</button></div></div></div>
 <div id="treadmillOverlay" class="overlay hidden"><div class="modal wide glass"><div class="eyebrow">TRAINING FLOOR</div><h1>Treadmill upgrades 🏃</h1><p>Treadmills unlock at Rebirth 2. Higher tiers provide more speed per second. The treadmill pad is on the starting island.</p><div id="treadmillCards" class="shop-grid"></div><div class="row-buttons"><button class="secondary" data-close="treadmillOverlay">CLOSE</button></div></div></div>
-<div id="settingsOverlay" class="overlay hidden"><div class="modal glass"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><div class="setting-row"><span>Graphics quality</span><select id="qualitySelect"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div><div class="setting-row"><span>Sound effects</span><select id="soundSelect"><option value="on">On</option><option value="off">Off</option></select></div><div class="setting-row"><span>Camera sensitivity</span><select id="sensitivitySelect"><option value="0.0014">Low</option><option value="0.0022" selected>Normal</option><option value="0.003">High</option></select></div><div class="setting-row"><span>Account</span><strong id="settingsAccount">Local player</strong></div><div class="notice">Device security is handled by the browser profile in local mode. Shared account sessions are handled by the backend. Never share your password.</div><div class="row-buttons"><button class="secondary" id="signOutBtn">SIGN OUT</button><button class="primary" id="settingsDone">DONE</button></div></div></div>
+<div id="settingsOverlay" class="overlay hidden"><div class="modal glass"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1>
+  <div class="setting-row"><span>Graphics quality</span><select id="qualitySelect"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+  <div class="setting-row"><span>Sound effects</span><select id="soundSelect"><option value="on">On</option><option value="off">Off</option></select></div>
+  <div class="setting-row"><span>Camera</span><strong>Automatic follow</strong></div>
+  <div class="setting-row"><span>Account</span><strong id="settingsAccount">Local player</strong></div>
+  <div class="field"><label for="emailInput">OPTIONAL EMAIL VERIFICATION</label><input id="emailInput" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
+  <div class="row-buttons"><button class="secondary" id="saveEmailBtn">SAVE EMAIL / SEND CODE</button></div>
+  <div class="field hidden" id="emailCodeField"><label for="emailCodeInput">EMAIL VERIFICATION CODE</label><input id="emailCodeInput" inputmode="numeric" maxlength="6" placeholder="6-digit code"></div>
+  <div class="row-buttons hidden" id="verifyEmailRow"><button class="primary" id="verifyEmailBtn">VERIFY EMAIL</button></div>
+  <div id="emailStatus" class="notice">Email is optional. Online accounts can verify it by receiving a code.</div>
+  <div class="notice">The camera automatically follows your character. Touch controls appear on phones and tablets. Never reuse an important password for this game.</div>
+  <div class="row-buttons"><button class="secondary" id="signOutBtn">SIGN OUT</button><button class="primary" id="settingsDone">DONE</button></div></div></div>
 <div id="profileOverlay" class="overlay hidden"><div class="modal glass"><div class="eyebrow">PLAYER PROFILE</div><h1 id="profileName">Player</h1><p id="profileDetails">Your journey is just beginning.</p><div class="small-row"><span>Total speed</span><strong id="profileSpeed">0</strong></div><div class="small-row" style="margin-top:8px"><span>Rebirths</span><strong id="profileRebirths">0</strong></div><div class="small-row" style="margin-top:8px"><span>Wing power</span><strong id="profileWing">1</strong></div><div class="row-buttons"><button class="secondary" data-close="profileOverlay">CLOSE</button></div></div></div>
 
 <script type="module">
@@ -83,11 +109,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 // Paste your deployed Apps Script /exec URL here to enable shared accounts and multiplayer.
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbwAllRfrHEMIe-Pbx8-fDhZK3Tv8NPYyL94w5LISh74JPmUgf0XGE4NolqN9UHC65_0Pg/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzS1E3FW1TLbnFmu1TtT_PZRVnkvFCShrMRmjfN_QVKeNC67r1Eo4EOFzQjEdZsvSvRSQ/exec',
   ROOM_ID: 'friends-room',
-  SEND_INTERVAL_MS: 1500,
-  POLL_INTERVAL_MS: 1500,
-  SAVE_INTERVAL_MS: 20000
+  SEND_INTERVAL_MS: 850,
+  POLL_INTERVAL_MS: 900,
+  SAVE_INTERVAL_MS: 5000
 };
 
 const $ = (id) => document.getElementById(id);
@@ -102,12 +128,16 @@ let toastTimer = null;
 let audioContext = null;
 let soundOn = true;
 let quality = 'high';
-let sensitivity = 0.0022;
 let isPaused = true;
-let pointerLocked = false;
+let mobileSprintHeld = false;
+let flightRemaining = 0;
+let flightUsedSinceGrounded = false;
+let locomotionPhase = 0;
+let lastGroundedAt = 0;
 let activeOverlay = 'account';
 let returnHomeAfterSettings = false;
 let lastSaveAt = 0;
+let saveQueue = Promise.resolve();
 let lastNetworkAt = 0;
 let lastRoomPollAt = 0;
 let lastHeartbeatAt = 0;
@@ -122,19 +152,20 @@ const floatingTexts = [];
 const clock = new THREE.Clock();
 
 const state = {
-  username: 'Guest', level: 1, xp: 0, speed: 0, trophies: 0, rebirths: 0,
+  username: 'Guest', level: 1, xp: 0, totalXp: 0, speed: 0, trophies: 0, rebirths: 0,
   wingIndex: 0, wingPower: 1, treadmillTier: 0, islandsClaimed: [], checkpoint: 0,
-  pos: new THREE.Vector3(-2.275, .83, 15.5), rotation: 0, online: false
+  email: '', emailVerified: false, emailCodePending: false,
+  pos: new THREE.Vector3(0, .83, 15.5), rotation: 0, online: false
 };
-const XP_PER_LEVEL = 100;
+function xpRequiredForLevel(level){const n=Math.max(1,Math.floor(level));return Math.round(100+(n-1)*35+Math.pow(n-1,1.22)*9);}
 const wingData = [
-  {name:'Starter Feathers',desc:'Your first pair. Light and reliable.',cost:0,lift:1.0,color:0xffb8d6},
-  {name:'Cotton Candy',desc:'A soft boost with a sweet pink glow.',cost:1,lift:1.25,color:0xff78bf},
-  {name:'Sapphire Breeze',desc:'More lift for longer island flights.',cost:2,lift:1.55,color:0x72dfff},
-  {name:'Amethyst Glide',desc:'A stronger, smoother glide.',cost:4,lift:1.9,color:0xa78bfa},
-  {name:'Golden Comet',desc:'A powerful flight upgrade.',cost:8,lift:2.35,color:0xffd36a},
-  {name:'Aurora Wings',desc:'Bright trails and excellent lift.',cost:16,lift:2.9,color:0x79efc5},
-  {name:'Starlight',desc:'A rare high-power wing set.',cost:32,lift:3.6,color:0xffffff}
+  {name:'Starter Feathers',desc:'Your first pair. Light and reliable.',cost:0,lift:1.0,xpBonus:0,color:0xffb8d6},
+  {name:'Cotton Candy',desc:'A soft boost with a sweet pink glow.',cost:1,lift:1.25,xpBonus:.15,color:0xff78bf},
+  {name:'Sapphire Breeze',desc:'More flight time and a stronger XP boost.',cost:2,lift:1.55,xpBonus:.30,color:0x72dfff},
+  {name:'Amethyst Glide',desc:'A stronger, smoother glide.',cost:4,lift:1.9,xpBonus:.45,color:0xa78bfa},
+  {name:'Golden Comet',desc:'A powerful flight upgrade.',cost:8,lift:2.35,xpBonus:.60,color:0xffd36a},
+  {name:'Aurora Wings',desc:'Bright trails and excellent lift.',cost:16,lift:2.9,xpBonus:.75,color:0x79efc5},
+  {name:'Starlight',desc:'A rare high-power wing set.',cost:32,lift:3.6,xpBonus:.90,color:0xffffff}
 ];
 const treadmillData = [
   {tier:1,rebirth:2,mult:5,name:'Starter Treadmill'}, {tier:2,rebirth:4,mult:10,name:'Turbo Treadmill'},
@@ -193,17 +224,17 @@ function addIsland(index,x,z){
   const underside=new THREE.Mesh(new THREE.ConeGeometry(20,16,8),mats.islandSide);underside.position.set(0,-10,0);underside.rotation.y=Math.PI/8;underside.castShadow=true;group.add(underside);
   const rim=addBox(group,43,.42,43,mat(0x524c79),0,-.35,0);rim.position.y=-.33;
   // Bright candy-key runway arranged like a keyboard.
-  const rowCount=6, colCount=8, spacing=4.55;
+  const rowCount=6, colCount=8, spacing=2.72;
   for(let r=0;r<rowCount;r++){
     for(let c=0;c<colCount;c++){
       const palette=keyPalette[(r*3+c+index)%keyPalette.length];
       const keyGroup=new THREE.Group();keyGroup.position.set((c-(colCount-1)/2)*spacing,.22,(r-(rowCount-1)/2)*spacing-1.5);
       group.add(keyGroup);
-      const base=addBox(keyGroup,4.0,.7,4.0,mat(0x6a557e),0,-.12,0);
-      const cap=addBox(keyGroup,3.82,.55,3.82,palette,0,.25,0);cap.castShadow=true;
+      const base=addBox(keyGroup,1.92,.7,1.92,mat(0x6a557e),0,-.12,0);
+      const cap=addBox(keyGroup,1.76,.48,1.76,palette,0,.25,0);cap.castShadow=true;
       const letter=keyLetters[(r*colCount+c+index*7)%keyLetters.length];
-      const label=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({map:makeLabelTexture(letter,`#${['ffc7e5','f5a9d2','c8b6ff','a5e8fa','b0f2d9'][(r*3+c+index)%5]}`,'#362d56'),transparent:true,depthWrite:false}));
-      label.rotation.x=-Math.PI/2;label.position.set(0,.535,0);keyGroup.add(label);
+      const label=new THREE.Mesh(new THREE.PlaneGeometry(.76,.76),new THREE.MeshBasicMaterial({map:makeLabelTexture(letter,`#${['ffc7e5','f5a9d2','c8b6ff','a5e8fa','b0f2d9'][(r*3+c+index)%5]}`,'#362d56'),transparent:true,depthWrite:false}));
+      label.rotation.x=-Math.PI/2;label.position.set(0,.497,0);keyGroup.add(label);
       keyObjects.push({group:keyGroup,cap,base,worldX:x+keyGroup.position.x,worldZ:z+keyGroup.position.z,island:index,cooldown:0,lastPress:0,letter});
     }
   }
@@ -211,25 +242,12 @@ function addIsland(index,x,z){
   const beacon=new THREE.Group();beacon.position.set(0,1.1,-17.5);group.add(beacon);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.16,10,40),new THREE.MeshStandardMaterial({color:0xffd9f0,emissive:0xff80cf,emissiveIntensity:1.4,roughness:.3}));ring.rotation.x=Math.PI/2;beacon.add(ring);
   const orb=new THREE.Mesh(new THREE.SphereGeometry(.7,20,16),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x9b7eff,emissiveIntensity:1.7}));orb.position.y=.8;beacon.add(orb);
-  // Two neon laser gates across each keyboard route. Jump or fly over them.
-  for(let gate=0;gate<2;gate++){
-    const laserZ=-2.5-gate*7.2;
-    const laserGroup=new THREE.Group();laserGroup.position.set(0,0,laserZ);group.add(laserGroup);
-    const postMat=new THREE.MeshStandardMaterial({color:0x873d72,emissive:0x9c245d,emissiveIntensity:.7,metalness:.35,roughness:.3});
-    const beamMat=new THREE.MeshStandardMaterial({color:0xff6b9e,emissive:0xff145c,emissiveIntensity:2.2,metalness:.15,roughness:.25});
-    for(const side of [-1,1]){
-      const post=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3.8,12),postMat);post.position.set(side*17.4,2.1,0);post.castShadow=true;laserGroup.add(post);
-      const cap=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),beamMat);cap.position.set(side*17.4,4.05,0);laserGroup.add(cap);
-    }
-    const beam=new THREE.Mesh(new THREE.BoxGeometry(35,.22,.22),beamMat);beam.position.set(0,1.55,0);laserGroup.add(beam);
-    const glow=new THREE.Mesh(new THREE.BoxGeometry(35,.58,.48),new THREE.MeshBasicMaterial({color:0xff4e91,transparent:true,opacity:.13,depthWrite:false}));glow.position.copy(beam.position);laserGroup.add(glow);
-    laserZones.push({x:x,z:z+laserZ,halfWidth:17.7,group:laserGroup,beamMat});
-  }
+  // Islands are safe zones. Laser obstacles are created only in the open-air gaps below.
   const trophyPad=new THREE.Group();trophyPad.position.set(0,.45,-15.5);group.add(trophyPad);
   const padBase=addBox(trophyPad,8,.5,6,new THREE.MeshStandardMaterial({color:0xffce69,emissive:0x6e3f08,emissiveIntensity:.5}),0,0,0);
   const padTop=addBox(trophyPad,7.2,.12,5.2,new THREE.MeshStandardMaterial({color:0xffe29a,emissive:0xb27816,emissiveIntensity:.7}),0,.3,0);
   const trophy=new THREE.Mesh(new THREE.TorusKnotGeometry(.8,.23,60,10),new THREE.MeshStandardMaterial({color:0xffe08a,metalness:.45,roughness:.25,emissive:0x9c6412,emissiveIntensity:.5}));trophy.position.set(0,1.5,0);trophyPad.add(trophy);
-  interactables.push({type:'trophy',group:trophyPad,island:index,label:index===0?'CLAIM START TROPHY':'RETURN & CLAIM TROPHY'});
+  interactables.push({type:'trophy',group:trophyPad,island:index,label:index===0?'RETURN & CLAIM TROPHY':'RETURN & CLAIM TROPHY'});
   const launch=new THREE.Group();launch.position.set(0,.55,15.5);group.add(launch);
   const launchPad=addBox(launch,7,.35,5,new THREE.MeshStandardMaterial({color:0x82ddff,emissive:0x246b9c,emissiveIntensity:.7}),0,0,0);
   interactables.push({type:'launch',group:launch,island:index,label:'FLY TO NEXT ISLAND'});
@@ -239,7 +257,23 @@ function addIsland(index,x,z){
   const islandData={index,x,z,group,trophyPad,launch,beacon};islands.push(islandData);
   return islandData;
 }
-for(let i=0;i<5;i++) addIsland(i, (i%2===0?0:12), -i*94);
+for(let i=0;i<5;i++) addIsland(i, (i%2===0?0:16), -i*150);
+
+// Floating laser obstacles are suspended only in the open-air gaps between islands.
+function addAirLasers(){
+  const beamMat=new THREE.MeshStandardMaterial({color:0xff5e9d,emissive:0xff145c,emissiveIntensity:2.4,metalness:.2,roughness:.25});
+  const glowMat=new THREE.MeshBasicMaterial({color:0xff438d,transparent:true,opacity:.16,depthWrite:false});
+  for(let i=0;i<islands.length-1;i++){
+    const a=islands[i],b=islands[i+1],midX=(a.x+b.x)/2,midZ=(a.z+b.z)/2;
+    const height=[5.2,8.4,6.6,9.2][i%4];
+    const group=new THREE.Group();group.position.set(midX,height,midZ);world.add(group);
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(34,.24,.24),beamMat);group.add(beam);
+    const glow=new THREE.Mesh(new THREE.BoxGeometry(34,.72,.62),glowMat);group.add(glow);
+    for(const side of [-1,1]){const orb=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),beamMat);orb.position.set(side*16.8,0,0);group.add(orb);}
+    laserZones.push({x:midX,z:midZ,y:height,halfWidth:17.5,group});
+  }
+}
+addAirLasers();
 
 // Small candy decorations and fluffy cloud groups.
 function cloud(x,y,z,scale=1){const g=new THREE.Group();g.position.set(x,y,z);world.add(g);for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(2.7*scale,14,12),mat(0xffffff,.95));s.position.set((i-2)*2.6*scale,Math.sin(i*1.7)*.7*scale,Math.cos(i*1.3)*.8*scale);s.scale.set(1.2,0.75,.9);g.add(s);}return g;}
@@ -260,32 +294,40 @@ const beltLines=[];for(let i=0;i<7;i++){const line=addBox(treadmillGroup,.12,.05
 const treadmillSign=addBox(treadmillGroup,8,1.8,.25,mat(0x42486d),0,2.1,-2.1);treadmillSign.rotation.x=-.12;
 interactables.push({type:'treadmill',group:treadmillGroup,island:0,label:'TREADMILL — REBIRTH 2'});
 
-// Simple block character with articulated limbs and animated wings.
-const player=new THREE.Group();scene.add(player);
-const skin=mat(0xffd8bd), shirt=mat(0x4266a8), pants=mat(0x28304c), shoe=mat(0xf3f5ff), hair=mat(0x6b3a2b), black=mat(0x24243a);
-const torso=addBox(player,1.18,1.25,.62,shirt,0,1.65,0);
-const head=addBox(player,.82,.82,.78,skin,0,2.72,0);
-const hairCap=addBox(player,.86,.24,.82,hair,0,3.22,-.015);
-const armL=new THREE.Group();armL.position.set(-.77,2.12,0);player.add(armL);addBox(armL,.36,1.05,.4,skin,0,-.42,0);
-const armR=new THREE.Group();armR.position.set(.77,2.12,0);player.add(armR);addBox(armR,.36,1.05,.4,skin,0,-.42,0);
-const legL=new THREE.Group();legL.position.set(-.34,1.05,0);player.add(legL);addBox(legL,.46,1.0,.5,pants,0,-.45,0);addBox(legL,.49,.22,.73,shoe,0,-.98,-.08);
-const legR=new THREE.Group();legR.position.set(.34,1.05,0);player.add(legR);addBox(legR,.46,1.0,.5,pants,0,-.45,0);addBox(legR,.49,.22,.73,shoe,0,-.98,-.08);
-// Face dots and smile.
-const eyeMat=new THREE.MeshBasicMaterial({color:0x29233b});
-for(const x of [-.19,.19]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(x,2.79,.405);player.add(eye);}
-const smile=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.025),mat(0x8b4655));smile.position.set(0,2.57,.405);player.add(smile);
-const wingLeft=new THREE.Group();wingLeft.position.set(-.63,2.12,-.12);player.add(wingLeft);
-const wingRight=new THREE.Group();wingRight.position.set(.63,2.12,-.12);player.add(wingRight);
-function makeWing(group,sign){const base=new THREE.Mesh(new THREE.BoxGeometry(.32,.75,.16),new THREE.MeshStandardMaterial({color:0xffafd3,roughness:.5,side:THREE.DoubleSide}));base.position.set(sign*.35,0,-.1);base.rotation.z=sign*-.38;group.add(base);for(let i=0;i<4;i++){const feather=new THREE.Mesh(new THREE.BoxGeometry(.23,.58,.11),new THREE.MeshStandardMaterial({color:[0xffc5e1,0xc0b1ff,0x98e5fa,0xffe1a5][i],roughness:.55,side:THREE.DoubleSide}));feather.position.set(sign*(.42+i*.12),-.15-i*.12,-.13-i*.04);feather.rotation.z=sign*-.45;group.add(feather);}}
-makeWing(wingLeft,-1);makeWing(wingRight,1);
-function applyWingAppearance(){const color=wingData[state.wingIndex]?.color??0xffb8d6;for(const group of [wingLeft,wingRight])for(const child of group.children){if(child.material?.color){child.material.color.setHex(color);child.material.emissive?.setHex(color);child.material.emissiveIntensity=.075;}}}
-applyWingAppearance();
-const playerShadow=new THREE.Mesh(new THREE.CircleGeometry(.85,24),new THREE.MeshBasicMaterial({color:0x25305a,transparent:true,opacity:.18,depthWrite:false}));playerShadow.rotation.x=-Math.PI/2;playerShadow.position.y=-.98;player.add(playerShadow);
+// Shared block avatar factory: the local player and every remote player use this exact model.
+function createAvatar(){
+  const group=new THREE.Group();
+  const skin=mat(0xffd8bd),shirt=mat(0x4266a8),pants=mat(0x28304c),shoe=mat(0xf3f5ff),hair=mat(0x6b3a2b);
+  const torso=addBox(group,1.18,1.25,.62,shirt,0,1.65,0);
+  addBox(group,.82,.82,.78,skin,0,2.72,0);
+  addBox(group,.86,.24,.82,hair,0,3.22,-.015);
+  const armL=new THREE.Group();armL.position.set(-.77,2.12,0);group.add(armL);addBox(armL,.36,1.05,.4,skin,0,-.42,0);
+  const armR=new THREE.Group();armR.position.set(.77,2.12,0);group.add(armR);addBox(armR,.36,1.05,.4,skin,0,-.42,0);
+  const legL=new THREE.Group();legL.position.set(-.34,1.05,0);group.add(legL);addBox(legL,.46,1.0,.5,pants,0,-.45,0);addBox(legL,.49,.22,.73,shoe,0,-.98,-.08);
+  const legR=new THREE.Group();legR.position.set(.34,1.05,0);group.add(legR);addBox(legR,.46,1.0,.5,pants,0,-.45,0);addBox(legR,.49,.22,.73,shoe,0,-.98,-.08);
+  // Face is on the -Z front of the avatar, matching the movement direction.
+  const eyeMat=new THREE.MeshBasicMaterial({color:0x29233b});
+  for(const x of [-.19,.19]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(x,2.79,-.405);group.add(eye);}
+  const smile=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.025),mat(0x8b4655));smile.position.set(0,2.57,-.405);group.add(smile);
+  const wingLeft=new THREE.Group();wingLeft.position.set(-.63,2.12,.36);group.add(wingLeft);
+  const wingRight=new THREE.Group();wingRight.position.set(.63,2.12,.36);group.add(wingRight);
+  function makeWing(w,sign){const base=new THREE.Mesh(new THREE.BoxGeometry(.32,.75,.16),mat(0xffafd3));base.position.set(sign*.35,0,-.1);base.rotation.z=sign*-.38;w.add(base);for(let i=0;i<4;i++){const feather=new THREE.Mesh(new THREE.BoxGeometry(.23,.58,.11),mat([0xffc5e1,0xc0b1ff,0x98e5fa,0xffe1a5][i]));feather.position.set(sign*(.42+i*.12),-.15-i*.12,-.13-i*.04);feather.rotation.z=sign*-.45;w.add(feather);}}
+  makeWing(wingLeft,-1);makeWing(wingRight,1);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.85,24),new THREE.MeshBasicMaterial({color:0x25305a,transparent:true,opacity:.18,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.98;group.add(shadow);
+  return {group,torso,armL,armR,legL,legR,wingLeft,wingRight,shadow};
+}
+const playerAvatar=createAvatar();
+const player=playerAvatar.group;scene.add(player);
+const {torso,armL,armR,legL,legR,wingLeft,wingRight}=playerAvatar;
+const playerShadow=playerAvatar.shadow;
+function applyWingAppearanceTo(avatar,index){const color=wingData[index]?.color??0xffb8d6;for(const wing of [avatar.wingLeft,avatar.wingRight])for(const child of wing.children){if(child.material?.color){child.material.color.setHex(color);child.material.emissive?.setHex(color);child.material.emissiveIntensity=.075;}}}
+function applyWingAppearance(){applyWingAppearanceTo(playerAvatar,state.wingIndex);for(const r of remotes.values())applyWingAppearanceTo(r.avatar,r.wingIndex||0);}
+function animateAvatar(avatar,phase,moving,flying,sprint=false){const swing=moving?Math.sin(phase)*(sprint ? .78 : .58):0;avatar.legL.rotation.x=swing;avatar.legR.rotation.x=-swing;avatar.armL.rotation.x=-swing*.72+(flying?-.42:0);avatar.armR.rotation.x=swing*.72+(flying?-.42:0);avatar.torso.rotation.z=0;avatar.wingLeft.rotation.z=flying?Math.sin(phase*1.65)*.48-.35:Math.sin(phase*.2)*.035;avatar.wingRight.rotation.z=flying?-Math.sin(phase*1.65)*.48+.35:-Math.sin(phase*.2)*.035;avatar.shadow.visible=!flying;}
 player.position.copy(state.pos);
-
-// Camera follows the character; mouse movement rotates the camera when pointer-locked.
-let cameraYaw=0, cameraPitch=.24, cameraDistance=9;
-function updateCamera(dt){const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z);const horiz=Math.cos(cameraPitch)*cameraDistance;const desired=new THREE.Vector3(target.x+Math.sin(cameraYaw)*horiz,target.y+Math.sin(cameraPitch)*cameraDistance+1.1,target.z+Math.cos(cameraYaw)*horiz);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);}
+// Camera automatically follows behind the character. There is no manual camera input.
+let cameraYaw=0, cameraPitch=.24, cameraDistance=10;
+function lerpAngle(a,b,t){const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*t;}
+function updateCamera(dt){const target=new THREE.Vector3(player.position.x,player.position.y+2.05,player.position.z);const horiz=Math.cos(cameraPitch)*cameraDistance;const desired=new THREE.Vector3(target.x+Math.sin(cameraYaw)*horiz,target.y+Math.sin(cameraPitch)*cameraDistance+1.0,target.z+Math.cos(cameraYaw)*horiz);camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(target);}
 
 // Particle / reward text helpers.
 const particleGroup=new THREE.Group();scene.add(particleGroup);
@@ -293,121 +335,196 @@ function floatText(text,x,y,z,color='#ffffff'){const canvas=document.createEleme
 function playClick(freq=540){if(!soundOn)return;try{audioContext??=new (window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')audioContext.resume();const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type='sine';osc.frequency.setValueAtTime(freq,audioContext.currentTime);osc.frequency.exponentialRampToValueAtTime(freq*.66,audioContext.currentTime+.08);gain.gain.setValueAtTime(.045,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.095);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.1);}catch(e){}}
 function showToast(text){ui.toast.textContent=text;ui.toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui.toast.classList.remove('show'),1900);}
 function showPrompt(text){ui.prompt.textContent=text;ui.prompt.classList.toggle('show',!!text);}
-function openOverlay(id){Object.entries({home:ui.home,pause:ui.pause,shop:ui.shop,treadmill:ui.treadmill,settings:ui.settings,profile:ui.profile}).forEach(([name,el])=>{el.classList.toggle('hidden',name!==id);});activeOverlay=id;isPaused=true;if(document.pointerLockElement)document.exitPointerLock();}
-function showHome(){Object.values({home:ui.home,pause:ui.pause,shop:ui.shop,treadmill:ui.treadmill,settings:ui.settings,profile:ui.profile}).forEach(el=>el.classList.add('hidden'));$('homeUsername').textContent=state.username;ui.home.classList.remove('hidden');activeOverlay='home';isPaused=true;}
-function closeOverlays(){Object.values({home:ui.home,pause:ui.pause,shop:ui.shop,treadmill:ui.treadmill,settings:ui.settings,profile:ui.profile}).forEach(el=>el.classList.add('hidden'));activeOverlay='';isPaused=false;}
+function openOverlay(id){Object.entries({home:ui.home,pause:ui.pause,shop:ui.shop,treadmill:ui.treadmill,settings:ui.settings,profile:ui.profile}).forEach(([name,el])=>{el.classList.toggle('hidden',name!==id);});activeOverlay=id;isPaused=true;$('mobileControls').classList.add('hidden');}
+function showHome(){Object.values({home:ui.home,pause:ui.pause,shop:ui.shop,treadmill:ui.treadmill,settings:ui.settings,profile:ui.profile}).forEach(el=>el.classList.add('hidden'));$('homeUsername').textContent=state.username;ui.home.classList.remove('hidden');activeOverlay='home';isPaused=true;$('mobileControls').classList.add('hidden');}
+function closeOverlays(){Object.values({home:ui.home,pause:ui.pause,shop:ui.shop,treadmill:ui.treadmill,settings:ui.settings,profile:ui.profile}).forEach(el=>el.classList.add('hidden'));activeOverlay='';isPaused=false;if(matchMedia('(pointer:coarse)').matches||innerWidth<760)$('mobileControls').classList.remove('hidden');}
 
 // ---------- Progression ----------
-function multiplier(){return 1+state.rebirths;}
-function addProgress(amount, reason='key'){
-  const gained=Math.max(1,Math.floor(amount*multiplier()));state.xp+=gained;state.speed+=gained;
-  const oldLevel=state.level;state.level=Math.floor(state.xp/XP_PER_LEVEL)+1;
-  if(state.level>oldLevel){showToast(`LEVEL UP! Level ${state.level}`);playClick(760);}
-  updateHud();
-  if(reason==='key'||reason==='flight'||reason==='treadmill')maybeSave();
+function wingXpBonus(){return wingData[state.wingIndex]?.xpBonus||0;}
+// Rebirth count is the source of truth. The displayed multiplier is recalculated, never trusted from storage.
+function multiplier(){return Math.max(1,Math.floor(Number(state.rebirths)||0))+wingXpBonus();}
+function levelIntegrityCheck(){const canonical=Math.max(1,Math.floor(Number(state.rebirths)||0))+wingXpBonus();return Number.isFinite(canonical)&&canonical>=1?canonical:1;}
+function formatAmount(value){return Number.isInteger(value)?String(value):Number(value).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');}
+function addProgress(baseAmount,reason='key'){
+  const gained=Math.max(.01,Math.round(Number(baseAmount||1)*levelIntegrityCheck()*100)/100);
+  state.xp+=gained;state.totalXp=(state.totalXp||0)+gained;state.speed+=gained;
+  let leveled=false;
+  while(state.xp>=xpRequiredForLevel(state.level)){state.xp-=xpRequiredForLevel(state.level);state.level++;leveled=true;}
+  if(leveled){showToast(`LEVEL UP! Level ${state.level}`);playClick(760);}
+  updateHud();if(reason==='key'||reason==='flight'||reason==='treadmill')maybeSave();return gained;
 }
-function requiredRebirthLevel(){return 5*(state.rebirths+1);}
-function tryRebirth(){const req=requiredRebirthLevel();if(state.level<req){showToast(`Reach level ${req} to rebirth.`);return;}if(!confirm(`Rebirth now? Your speed and XP will reset. Your multiplier becomes x${multiplier()+1}.`))return;state.rebirths++;state.level=1;state.xp=0;state.speed=0;state.wingPower=Math.max(1,state.wingPower);showToast(`REBIRTH ${state.rebirths}! Multiplier x${multiplier()}`);playClick(330);updateHud();saveNow();renderTreadmills();}
+function requiredRebirthLevel(){return 5*(Math.max(0,Math.floor(state.rebirths))+1);}
+let rebirthBusy=false;
+async function tryRebirth(){
+  if(rebirthBusy)return;
+  const req=requiredRebirthLevel();if(state.level<req){showToast(`Reach level ${req} to rebirth.`);return;}
+  const nextMultiplier=Math.max(1,state.rebirths+1)+wingXpBonus();
+  if(!confirm(`Rebirth now? Your speed and current-level XP reset. Rebirth ${state.rebirths+1} will give multiplier x${formatAmount(nextMultiplier)}.`))return;
+  rebirthBusy=true;$('rebirthBtn').disabled=true;
+  try{
+    // Persist the qualifying level first. Otherwise a fast level-up followed by
+    // rebirth could reach Apps Script before the 5-second autosave and be rejected.
+    const preSaved=await saveNow();
+    if(isOnlineConfigured()&&session?.token&&!preSaved){showToast('Could not sync your qualifying level. Please retry the rebirth.');return;}
+    state.rebirths++;state.level=1;state.xp=0;state.speed=0;state.wingPower=Math.max(1,state.wingIndex+1);
+    showToast(`REBIRTH ${state.rebirths}! Multiplier x${multiplier().toFixed(2)}`);playClick(330);updateHud();renderTreadmills();
+    const saved=await saveNow();if(isOnlineConfigured()&&session?.token&&!saved)showToast('Rebirth is saved locally; online sync needs another try.');
+  }finally{rebirthBusy=false;$('rebirthBtn').disabled=false;}
+}
 function updateHud(){
   $('speedValue').textContent=Math.floor(state.speed).toLocaleString();$('levelValue').textContent=state.level;$('trophyValue').textContent=state.trophies;
-  const xpIn=state.xp%XP_PER_LEVEL;$('xpText').textContent=`${xpIn} / ${XP_PER_LEVEL}`;$('xpFill').style.width=`${xpIn/XP_PER_LEVEL*100}%`;
-  $('multiText').textContent=`x${multiplier()}`;$('wingPowerText').textContent=state.wingPower;
-  $('islandText').textContent=islandNames[state.checkpoint]||'Keyboard Cove';
-  $('rebirthNavLabel').textContent=`Need level ${requiredRebirthLevel()}`;
-  $('treadmillNavLabel').textContent=state.rebirths>=2?`Tier ${state.treadmillTier} · Train`:'Locked · Rebirth 2';
-  $('shopTrophies').textContent=state.trophies;
-  $('profileName').textContent=state.username;$('profileDetails').textContent=`Level ${state.level} · ${state.rebirths} rebirths · ${state.islandsClaimed.length} islands cleared`;
-  $('profileSpeed').textContent=Math.floor(state.speed).toLocaleString();$('profileRebirths').textContent=state.rebirths;$('profileWing').textContent=state.wingPower;
-  $('settingsAccount').textContent=state.username;
+  const need=xpRequiredForLevel(state.level);$('xpText').textContent=`${Math.floor(state.xp)} / ${need}`;$('xpFill').style.width=`${THREE.MathUtils.clamp(state.xp/need,0,1)*100}%`;
+  $('multiText').textContent=`x${multiplier().toFixed(2).replace(/\.00$/,'')}`;$('wingPowerText').textContent=state.wingPower;$('flightTimeText').textContent=`${(5.5+state.wingPower*1.65).toFixed(1)}s`;
+  $('islandText').textContent=islandNames[state.checkpoint]||'Keyboard Cove';$('rebirthNavLabel').textContent=`Need level ${requiredRebirthLevel()}`;
+  $('treadmillNavLabel').textContent=state.rebirths>=2?`Tier ${state.treadmillTier} · Train`:'Locked · Rebirth 2';$('shopTrophies').textContent=state.trophies;
+  $('profileName').textContent=state.username;$('profileDetails').textContent=`Level ${state.level} · ${state.rebirths} rebirths · ${state.islandsClaimed.length} islands cleared`;$('profileSpeed').textContent=Math.floor(state.speed).toLocaleString();$('profileRebirths').textContent=state.rebirths;$('profileWing').textContent=state.wingPower;$('settingsAccount').textContent=state.username;
+  if($('emailInput')&&!$('emailInput').value)$('emailInput').value=state.email||'';
 }
-function renderShop(){const root=$('wingCards');root.innerHTML='';wingData.forEach((w,i)=>{const owned=i<=state.wingIndex;const next=i===state.wingIndex+1;const canBuy=next&&state.trophies>=w.cost;const card=document.createElement('div');card.className='shop-card';card.innerHTML=`<h3>${['🪶','🍬','💎','🔮','🌟','🌈','✨'][i]} ${w.name}</h3><p>${w.desc}<br><b>Flight lift ×${w.lift.toFixed(2)}</b></p><button ${owned||(!canBuy)?'disabled':''}>${owned?'OWNED':next?`BUY · ${w.cost} 🏆`:'LOCKED'}</button>`;const btn=card.querySelector('button');btn.addEventListener('click',()=>buyWing(i));root.appendChild(card);});}
-function buyWing(i){const item=wingData[i];if(i!==state.wingIndex+1||state.trophies<item.cost)return;state.trophies-=item.cost;state.wingIndex=i;state.wingPower=i+1;applyWingAppearance();showToast(`${item.name} equipped!`);playClick(680);renderShop();updateHud();saveNow();}
-function renderTreadmills(){const root=$('treadmillCards');root.innerHTML='';treadmillData.forEach(t=>{const owned=t.tier<=state.treadmillTier;const next=t.tier===state.treadmillTier+1;const unlocked=state.rebirths>=t.rebirth;const card=document.createElement('div');card.className='shop-card';card.innerHTML=`<h3>🏃 ${t.name}</h3><p>Earn <b>+${t.mult} speed / second</b><br>Required rebirths: ${t.rebirth}</p><button ${owned||!next||!unlocked?'disabled':''}>${owned?'OWNED':unlocked?'UNLOCK TIER':'LOCKED'}</button>`;if(next&&unlocked)card.querySelector('button').addEventListener('click',()=>{state.treadmillTier=t.tier;showToast(`${t.name} unlocked!`);renderTreadmills();updateHud();saveNow();});root.appendChild(card);});}
+function renderShop(){const root=$('wingCards');root.innerHTML='';wingData.forEach((w,i)=>{const owned=i<=state.wingIndex;const next=i===state.wingIndex+1;const canBuy=next&&state.trophies>=w.cost;const card=document.createElement('div');card.className='shop-card';card.innerHTML=`<h3>${['🪶','🍬','💎','🔮','🌟','🌈','✨'][i]} ${w.name}</h3><p>${w.desc}<br><b>Flight duration +${(1.65*i).toFixed(2)}s · XP bonus +${Math.round(w.xpBonus*100)}%</b></p><button ${owned||(!canBuy)?'disabled':''}>${owned?'OWNED':next?`BUY · ${w.cost} 🏆`:'LOCKED'}</button>`;card.querySelector('button').addEventListener('click',()=>buyWing(i));root.appendChild(card);});}
+function buyWing(i){const item=wingData[i];if(i!==state.wingIndex+1||state.trophies<item.cost)return;state.trophies-=item.cost;state.wingIndex=i;state.wingPower=i+1;applyWingAppearance();showToast(`${item.name} equipped · XP multiplier +${Math.round(item.xpBonus*100)}%`);playClick(680);renderShop();updateHud();saveNow();}
+function renderTreadmills(){const root=$('treadmillCards');root.innerHTML='';treadmillData.forEach(t=>{const owned=t.tier<=state.treadmillTier;const next=t.tier===state.treadmillTier+1;const unlocked=state.rebirths>=t.rebirth;const card=document.createElement('div');card.className='shop-card';card.innerHTML=`<h3>🏃 ${t.name}</h3><p>Earn <b>+${t.mult} base XP / second</b><br>Required rebirths: ${t.rebirth}</p><button ${owned||!next||!unlocked?'disabled':''}>${owned?'OWNED':unlocked?'UNLOCK TIER':'LOCKED'}</button>`;if(next&&unlocked)card.querySelector('button').addEventListener('click',()=>{state.treadmillTier=t.tier;showToast(`${t.name} unlocked!`);renderTreadmills();updateHud();saveNow();});root.appendChild(card);});}
 function maybeSave(){if(performance.now()-lastSaveAt>CONFIG.SAVE_INTERVAL_MS)saveNow();}
 
 // ---------- Local profile + Apps Script bridge ----------
 const localKey='keybound_profiles_v1';
-function localProfiles(){try{return JSON.parse(localStorage.getItem(localKey)||'{}')}catch{return {}}}
-function writeLocalProfile(){const profiles=localProfiles();profiles[state.username.toLowerCase()]={...(profiles[state.username.toLowerCase()]||{}),username:state.username,level:state.level,xp:state.xp,speed:state.speed,trophies:state.trophies,rebirths:state.rebirths,wingIndex:state.wingIndex,wingPower:state.wingPower,treadmillTier:state.treadmillTier,islandsClaimed:state.islandsClaimed,checkpoint:state.checkpoint,updatedAt:Date.now()};localStorage.setItem(localKey,JSON.stringify(profiles));}
-function applyProfile(p){for(const key of ['level','xp','speed','trophies','rebirths','wingIndex','wingPower','treadmillTier','islandsClaimed','checkpoint'])if(p[key]!==undefined)state[key]=p[key];state.pos.set((islands[state.checkpoint]?.x||0)-2.275,.83,(islands[state.checkpoint]?.z||0)+15.5);player.position.copy(state.pos);applyWingAppearance();updateHud();renderShop();renderTreadmills();}
+function localProfiles(){try{return JSON.parse(localStorage.getItem(localKey)||'{}')}catch{return {};}}
+function profilePayload(){const safe=checkpointSpawn(state.checkpoint);return {level:state.level,xp:state.xp,totalXp:state.totalXp,speed:state.speed,trophies:state.trophies,rebirths:state.rebirths,wingIndex:state.wingIndex,wingPower:state.wingPower,treadmillTier:state.treadmillTier,islandsClaimed:state.islandsClaimed,checkpoint:state.checkpoint,x:safe.x,y:safe.y,z:safe.z};}
+function writeLocalProfile(){const profiles=localProfiles();profiles[state.username.toLowerCase()]={...(profiles[state.username.toLowerCase()]||{}),username:state.username,...profilePayload(),email:state.email||'',emailVerified:!!state.emailVerified,localSalt:profiles[state.username.toLowerCase()]?.localSalt,localHash:profiles[state.username.toLowerCase()]?.localHash,updatedAt:Date.now()};localStorage.setItem(localKey,JSON.stringify(profiles));}
+function checkpointSpawn(index){const isl=islands[Math.max(0,Math.min(islands.length-1,Math.floor(Number(index)||0)))];return new THREE.Vector3(isl.x,.83,isl.z+15.5);}
+function applyProfile(p){
+  state.emailCodePending=false;
+  if(p.totalXp===undefined){const oldTotal=Math.max(0,Number(p.xp)||0);p={...p,totalXp:oldTotal,xp:oldTotal%100};}
+  for(const key of ['level','xp','totalXp','speed','trophies','rebirths','wingIndex','wingPower','treadmillTier','islandsClaimed','checkpoint','email','emailVerified'])if(p[key]!==undefined)state[key]=p[key];
+  state.level=Math.max(1,Math.floor(Number(state.level)||1));state.rebirths=Math.max(0,Math.floor(Number(state.rebirths)||0));state.wingIndex=Math.max(0,Math.min(wingData.length-1,Math.floor(Number(state.wingIndex)||0)));state.wingPower=state.wingIndex+1;state.checkpoint=Math.max(0,Math.min(islands.length-1,Math.floor(Number(state.checkpoint)||0)));state.islandsClaimed=Array.isArray(state.islandsClaimed)?[...new Set(state.islandsClaimed.map(v=>Math.max(0,Math.min(islands.length-1,Math.floor(Number(v)||0)))))]:[];
+  if(state.checkpoint>0){for(let i=0;i<=state.checkpoint;i++)if(!state.islandsClaimed.includes(i))state.islandsClaimed.push(i);state.islandsClaimed.sort((a,b)=>a-b);}
+  state.pos.copy(checkpointSpawn(state.checkpoint));player.position.copy(state.pos);playerVelocity.set(0,0,0);applyWingAppearance();updateHud();renderShop();renderTreadmills();
+}
 function randomId(){return crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`;}
 async function localPasswordHash(password,salt){if(!crypto.subtle)throw new Error('Secure local password hashing is unavailable in this browser. Use Play local demo or connect the backend.');const enc=new TextEncoder();const material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:120000,hash:'SHA-256'},material,256);return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');}
 function jsonp(params,timeout=9000){return new Promise((resolve,reject)=>{if(!isOnlineConfigured())return reject(new Error('Backend is not configured.'));const callback='kbcb_'+randomId().replace(/-/g,'');const script=document.createElement('script');const url=new URL(CONFIG.API_URL);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,String(v)));url.searchParams.set('callback',callback);url.searchParams.set('_',Date.now());let done=false;const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timer);delete window[callback];script.remove();err?reject(err):resolve(value);};window[callback]=(value)=>finish(null,value);script.onerror=()=>finish(new Error('Could not reach the game backend.'));const timer=setTimeout(()=>finish(new Error('Backend timed out.')),timeout);script.src=url.toString();document.head.appendChild(script);});}
-async function postBackend(action,payload={},expectResult=true){if(!isOnlineConfigured())throw new Error('Backend is not configured.');const nonce=randomId();const body=new URLSearchParams({payload:JSON.stringify({action,nonce,room:CONFIG.ROOM_ID,...payload})});await fetch(CONFIG.API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body});if(!expectResult)return {ok:true};const start=Date.now();while(Date.now()-start<10000){await new Promise(r=>setTimeout(r,350));try{const result=await jsonp({action:'result',nonce},3000);if(result&&result.ready)return result.data;}catch(e){/* result may not be cached yet */}}throw new Error('The server did not confirm the request.');}
+async function postBackend(action,payload={},expectResult=true){if(!isOnlineConfigured())throw new Error('Backend is not configured.');const nonce=randomId();const body=new URLSearchParams({payload:JSON.stringify({action,nonce,room:CONFIG.ROOM_ID,...payload})});await fetch(CONFIG.API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body});if(!expectResult)return {ok:true};const start=Date.now();while(Date.now()-start<10000){await new Promise(r=>setTimeout(r,350));try{const result=await jsonp({action:'result',nonce},3000);if(result&&result.ready)return result.data;}catch(e){}}throw new Error('The server did not confirm the request.');}
 async function createAccount(username,password){const result=await postBackend('register',{username,password});if(!result.ok)throw new Error(result.error||'Could not create account.');session={token:result.token,playerId:result.playerId,username:result.username,online:true};localStorage.setItem('keybound_session',JSON.stringify(session));return result.profile;}
 async function signIn(username,password){const result=await postBackend('login',{username,password});if(!result.ok)throw new Error(result.error||'Sign-in failed.');session={token:result.token,playerId:result.playerId,username:result.username,online:true};localStorage.setItem('keybound_session',JSON.stringify(session));return result.profile;}
-async function saveNow(){lastSaveAt=performance.now();writeLocalProfile();if(isOnlineConfigured()&&session?.token){try{await postBackend('save',{token:session.token,profile:profilePayload()},false);}catch(e){console.warn('Online save failed:',e);}}}
-function profilePayload(){return {level:state.level,xp:state.xp,speed:state.speed,trophies:state.trophies,rebirths:state.rebirths,wingIndex:state.wingIndex,wingPower:state.wingPower,treadmillTier:state.treadmillTier,islandsClaimed:state.islandsClaimed,checkpoint:state.checkpoint,x:player.position.x,y:player.position.y,z:player.position.z};}
+async function saveNow(){
+  lastSaveAt=performance.now();
+  writeLocalProfile();
+  if(!isOnlineConfigured()||!session?.token)return;
+  const snapshot={token:session.token,profile:profilePayload()};
+  // Serialize saves so quick checkpoint/wing/rebirth actions cannot overwrite one another.
+  saveQueue=saveQueue.catch(()=>{}).then(async()=>{
+    const result=await postBackend('save',snapshot,true);
+    if(!result?.ok)throw new Error(result?.error||'The server did not save this profile.');
+  });
+  try{await saveQueue;return true;}catch(e){console.warn('Online save failed:',e);showToast(`Save issue: ${e.message||'Please retry.'}`);return false;}
+}
+async function saveEmail(){
+  const email=$('emailInput').value.trim();
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showToast('Enter a valid email address.');return;}
+  if(!isOnlineConfigured()||!session?.token){
+    state.email=email;state.emailVerified=false;state.emailCodePending=false;writeLocalProfile();
+    $('emailCodeField').classList.add('hidden');$('verifyEmailRow').classList.add('hidden');
+    $('emailStatus').textContent=email?'Saved on this device only. Email verification requires the Apps Script backend.':'Email cleared from this device.';
+    return;
+  }
+  if(!email){
+    try{const result=await postBackend('clearEmail',{token:session.token});if(!result.ok)throw new Error(result.error||'Could not clear email.');state.email='';state.emailVerified=false;state.emailCodePending=false;writeLocalProfile();$('emailCodeField').classList.add('hidden');$('verifyEmailRow').classList.add('hidden');$('emailStatus').textContent='Email removed from this account.';}catch(e){$('emailStatus').textContent=e.message||'Could not remove email.';}return;
+  }
+  state.email=email;state.emailVerified=false;state.emailCodePending=false;writeLocalProfile();
+  try{$('emailStatus').textContent='Sending verification code…';const result=await postBackend('requestEmailCode',{token:session.token,email});if(!result.ok)throw new Error(result.error||'Could not send verification code.');state.emailCodePending=true;$('emailCodeField').classList.remove('hidden');$('verifyEmailRow').classList.remove('hidden');$('emailStatus').textContent='A 6-digit verification code was sent to your email. It expires in 10 minutes.';}catch(e){$('emailStatus').textContent=e.message||'Email verification could not be started.';}
+}
+async function verifyEmail(){const code=$('emailCodeInput').value.trim();if(!/^\d{6}$/.test(code)){showToast('Enter the 6-digit code.');return;}try{const result=await postBackend('verifyEmail',{token:session.token,code});if(!result.ok)throw new Error(result.error||'Verification failed.');state.email=result.email||state.email;state.emailVerified=true;state.emailCodePending=false;writeLocalProfile();$('emailStatus').textContent=`Verified: ${state.email}`;$('emailCodeField').classList.add('hidden');$('verifyEmailRow').classList.add('hidden');$('emailCodeInput').value='';showToast('Email verified.');}catch(e){$('emailStatus').textContent=e.message||'Could not verify email.';}}
 async function accountSubmit(){const username=$('usernameInput').value.trim(),password=$('passwordInput').value;const error=$('accountError');error.textContent='';if(!/^[A-Za-z0-9_]{3,18}$/.test(username)){error.textContent='Use 3–18 letters, numbers, or underscores.';return;}if(password.length<8){error.textContent='Use a password with at least 8 characters.';return;}
   const btn=$('accountSubmit');btn.disabled=true;btn.textContent='PLEASE WAIT…';
-  try{let profile;if(isOnlineConfigured()){profile=accountMode==='signup'?await createAccount(username,password):await signIn(username,password);state.username=session.username;applyProfile(profile);setConnection(true);}else{const profiles=localProfiles();const key=username.toLowerCase();if(accountMode==='signup'){if(profiles[key])throw new Error('That local profile already exists.');const salt=randomId()+randomId();const localHash=await localPasswordHash(password,salt);profile={username,level:1,xp:0,speed:0,trophies:0,rebirths:0,wingIndex:0,wingPower:1,treadmillTier:0,islandsClaimed:[],checkpoint:0,localSalt:salt,localHash};profiles[key]=profile;localStorage.setItem(localKey,JSON.stringify(profiles));}else{profile=profiles[key];if(!profile||!profile.localSalt||!profile.localHash)throw new Error('No local profile found. Choose Create account or Play local demo.');const check=await localPasswordHash(password,profile.localSalt);if(check!==profile.localHash)throw new Error('Username or password is incorrect.');}state.username=username;applyProfile(profile);localStorage.setItem('keybound_last_username',username);state.online=false;setConnection(false);}
+  try{let profile;if(isOnlineConfigured()){profile=accountMode==='signup'?await createAccount(username,password):await signIn(username,password);state.username=session.username;applyProfile(profile);setConnection(true);}else{const profiles=localProfiles();const key=username.toLowerCase();if(accountMode==='signup'){if(profiles[key])throw new Error('That local profile already exists.');const salt=randomId()+randomId();const localHash=await localPasswordHash(password,salt);profile={username,level:1,xp:0,totalXp:0,speed:0,trophies:0,rebirths:0,wingIndex:0,wingPower:1,treadmillTier:0,islandsClaimed:[],checkpoint:0,email:'',emailVerified:false,localSalt:salt,localHash};profiles[key]=profile;localStorage.setItem(localKey,JSON.stringify(profiles));}else{profile=profiles[key];if(!profile||!profile.localSalt||!profile.localHash)throw new Error('No local profile found. Choose Create account or Play local demo.');const check=await localPasswordHash(password,profile.localSalt);if(check!==profile.localHash)throw new Error('Username or password is incorrect.');}state.username=username;applyProfile(profile);localStorage.setItem('keybound_last_username',username);state.online=false;setConnection(false);}
     localStorage.setItem('keybound_last_username',username);ui.account.classList.add('hidden');showHome();showToast(`Welcome, ${state.username}!`);
   }catch(e){error.textContent=e.message||'Something went wrong.';}finally{btn.disabled=false;btn.textContent=accountMode==='signup'?'CREATE ACCOUNT':'SIGN IN →';}}
-function playGuest(){state.username='Guest'+Math.floor(100+Math.random()*900);state.online=false;setConnection(false);ui.account.classList.add('hidden');showHome();showToast('Local demo started.');}
+function playGuest(){state.username='Guest'+Math.floor(100+Math.random()*900);state.email='';state.emailVerified=false;state.emailCodePending=false;state.online=false;setConnection(false);ui.account.classList.add('hidden');showHome();showToast('Local demo started.');}
 function setConnection(online){state.online=online;$('connectionText').textContent=online?'ONLINE · FRIENDS ROOM':'LOCAL DEMO';$('connectionDot').classList.toggle('offline-dot',!online);}
-function startGameUI(){ui.topbar.classList.remove('hidden');ui.left.classList.remove('hidden');ui.right.classList.remove('hidden');ui.bottom.classList.remove('hidden');isPaused=false;updateHud();renderShop();renderTreadmills();}
+function startGameUI(){ui.topbar.classList.remove('hidden');ui.left.classList.remove('hidden');ui.right.classList.remove('hidden');ui.bottom.classList.remove('hidden');if(matchMedia('(pointer:coarse)').matches||innerWidth<760)$('mobileControls').classList.remove('hidden');isPaused=false;updateHud();renderShop();renderTreadmills();}
+function refreshSettings(){ $('emailInput').value=state.email||''; $('emailStatus').textContent=state.emailVerified?`Verified: ${state.email}`:(state.email?'Email saved but not verified.':'Email is optional. Online accounts can verify it by receiving a code.'); $('emailCodeField').classList.toggle('hidden',!state.emailCodePending||state.emailVerified); $('verifyEmailRow').classList.toggle('hidden',!state.emailCodePending||state.emailVerified); }
 
 // ---------- Input / movement / interactions ----------
-function requestPointerLock(){if(activeOverlay||isPaused)return;renderer.domElement.requestPointerLock?.();}
-renderer.domElement.addEventListener('click',()=>{if(!activeOverlay&&!isPaused&&!pointerLocked)requestPointerLock();});
-document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointerLockElement===renderer.domElement;});
-document.addEventListener('mousemove',e=>{if(!pointerLocked||isPaused)return;cameraYaw-=e.movementX*sensitivity;cameraPitch=THREE.MathUtils.clamp(cameraPitch-e.movementY*sensitivity,-.05,.72);});
-document.addEventListener('keydown',e=>{if(e.code==='Escape'){if(!ui.account.classList.contains('hidden')||activeOverlay==='home')return;if(activeOverlay){closeOverlays();}else openOverlay('pause');e.preventDefault();return;}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keysDown.add(e.code);if(e.code==='KeyE')interact();});
+const mobileInput={x:0,y:0,active:false};
+function startFlight(){
+  if(isPaused||flightUsedSinceGrounded)return false;
+  const floor=floorAt(player.position.x,player.position.z);const grounded=floor!==null&&player.position.y<=floor+1.25;
+  if(!grounded){showToast('Flight recharges when you land on an island.');return false;}
+  const currentIsland=islandAt(player.position.x,player.position.z);if(currentIsland<0||!state.islandsClaimed.includes(currentIsland)){showToast('Reach the end of this keyboard and claim its trophy before flying onward.');return false;}
+  flightUsedSinceGrounded=true;flightRemaining=5.5+state.wingPower*1.65;playerVelocity.y=Math.max(playerVelocity.y,7.2+state.wingPower*.55);isFlying=true;
+  const gain=addProgress(1,'flight');floatText(`+${formatAmount(gain)} SPEED / XP`,player.position.x,player.position.y+3.2,player.position.z,'#91eaff');playClick(720);showToast(`Flight activated · ${flightRemaining.toFixed(1)} seconds`);return true;
+}
+function requestPointerLock(){/* Camera is automatic; pointer lock is intentionally disabled. */}
+document.addEventListener('keydown',e=>{
+  if(e.code==='Escape'){if(!ui.account.classList.contains('hidden')||activeOverlay==='home')return;if(activeOverlay==='settings'&&returnHomeAfterSettings){returnHomeAfterSettings=false;showHome();}else if(activeOverlay){closeOverlays();}else openOverlay('pause');e.preventDefault();return;}
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(e.code==='Space'){if(!e.repeat)startFlight();return;}
+  keysDown.add(e.code);if(e.code==='KeyE')interact();
+});
 document.addEventListener('keyup',e=>keysDown.delete(e.code));
-window.addEventListener('blur',()=>keysDown.clear());
-window.addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.6,5,14);},{passive:true});
+window.addEventListener('blur',()=>{keysDown.clear();mobileSprintHeld=false;mobileInput.x=0;mobileInput.y=0;});
 
-function floorAt(x,z){for(const isl of islands){if(Math.abs(x-isl.x)<21&&Math.abs(z-isl.z)<21)return .78;}return null;}
+function setupTouchControls(){
+  const base=$('joystickBase'),thumb=$('joystickThumb');let pointerId=null;
+  const update=e=>{const rect=base.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=rect.width*.34,len=Math.hypot(dx,dy)||1;if(len>max){dx=dx/len*max;dy=dy/len*max;}mobileInput.x=dx/max;mobileInput.y=dy/max;thumb.style.left=`calc(50% + ${dx}px)`;thumb.style.top=`calc(50% + ${dy}px)`;};
+  base.addEventListener('pointerdown',e=>{pointerId=e.pointerId;base.setPointerCapture(pointerId);mobileInput.active=true;update(e);e.preventDefault();});
+  base.addEventListener('pointermove',e=>{if(e.pointerId===pointerId)update(e);});
+  const release=e=>{if(e.pointerId!==pointerId)return;pointerId=null;mobileInput.active=false;mobileInput.x=0;mobileInput.y=0;thumb.style.left='50%';thumb.style.top='50%';};
+  base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);
+  $('mobileFly').addEventListener('pointerdown',e=>{e.preventDefault();startFlight();});
+  $('mobileInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
+  const sprint=$('mobileSprint');sprint.addEventListener('pointerdown',e=>{e.preventDefault();mobileSprintHeld=true;sprint.textContent='RUNNING';});
+  const stopSprint=()=>{mobileSprintHeld=false;sprint.textContent='RUN';};sprint.addEventListener('pointerup',stopSprint);sprint.addEventListener('pointercancel',stopSprint);sprint.addEventListener('lostpointercapture',stopSprint);sprint.addEventListener('pointerleave',stopSprint);
+}
+setupTouchControls();
+
+function islandAt(x,z){return islands.findIndex(isl=>Math.abs(x-isl.x)<21&&Math.abs(z-isl.z)<21);}
+function floorAt(x,z){return islandAt(x,z)>=0?.78:null;}
 function distance2D(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
-function nearestInteractable(){let best=null,bestD=999;for(const item of interactables){const p=item.group.getWorldPosition(new THREE.Vector3());const d=distance2D(player.position,p);if(d<bestD){bestD=d;best=item;}}return bestD<5.6?best:null;}
+function nearestInteractable(){let best=null,bestD=999;for(const item of interactables){const p=item.group.getWorldPosition(new THREE.Vector3());if(Math.abs(player.position.y-p.y)>2.5)continue;const d=distance2D(player.position,p);if(d<bestD){bestD=d;best=item;}}return bestD<6.4?best:null;}
+function checkpointPlayer(index,showMessage=true){const safeIndex=Math.max(0,Math.min(islands.length-1,Math.floor(Number(index)||0)));state.checkpoint=safeIndex;const spawn=checkpointSpawn(safeIndex);player.position.copy(spawn);state.pos.copy(spawn);playerVelocity.set(0,0,0);flightRemaining=0;isFlying=false;flightUsedSinceGrounded=false;saveNow();updateHud();if(showMessage)showToast(`Checkpoint saved: ${islandNames[safeIndex]}`);}
 function interact(){const item=nearestInteractable();if(!item){showToast('Move closer to a platform.');return;}
   if(item.type==='trophy'){
-    if(!state.islandsClaimed.includes(item.island)){state.islandsClaimed.push(item.island);state.trophies+=1+Math.floor(item.island/2);showToast(`Island ${item.island+1} cleared · +${1+Math.floor(item.island/2)} trophies!`);floatText(`+${1+Math.floor(item.island/2)} 🏆`,player.position.x,player.position.y+3,player.position.z,'#ffe08a');playClick(820);}
-    else showToast('You already claimed this island trophy.');
-    // Return to that island's own launch platform after claiming.
-    const isl=islands[item.island];player.position.set(isl.x-2.275,.83,isl.z+15.5);state.checkpoint=item.island;state.pos.copy(player.position);updateHud();saveNow();return;
+    const idx=item.island;const reward=1+idx;const isNew=!state.islandsClaimed.includes(idx);
+    if(isNew){state.islandsClaimed.push(idx);state.trophies+=reward;showToast(`Island ${idx+1} cleared · +${reward} trophies!`);floatText(`+${reward} TROPHIES`,player.position.x,player.position.y+3,player.position.z,'#ffe08a');playClick(820);}else showToast(`Returning to ${islandNames[idx]}.`);
+    // The trophy/return pad always commits this island as the checkpoint. Never fall back to island 1.
+    checkpointPlayer(idx,false);showToast(isNew?`Checkpoint saved · Island ${idx+1}`:`Respawn point: Island ${idx+1}`);renderShop();updateHud();return;
   }
-  if(item.type==='launch'){
-    if(item.island>=islands.length-1){showToast('You found the last island in this prototype!');return;}
-    showToast('Fly across the gap to the next keyboard island!');player.position.y+=1.2;playerVelocity.y=8;return;
-  }
-  if(item.type==='treadmill'){
-    if(state.rebirths<2){showToast('Treadmills unlock at Rebirth 2.');return;}
-    openOverlay('treadmill');return;
-  }
+  if(item.type==='launch'){if(item.island>=islands.length-1){showToast('You found the last island in this prototype!');return;}if(!state.islandsClaimed.includes(item.island)){showToast('First cross the keyboard and claim its trophy.');return;}startFlight();return;}
+  if(item.type==='treadmill'){if(state.rebirths<2){showToast('Treadmills unlock at Rebirth 2.');return;}openOverlay('treadmill');return;}
 }
 let playerVelocity=new THREE.Vector3();
 let isFlying=false;
-function activateKey(keyObj){const now=performance.now();if(now-keyObj.lastPress<620)return;keyObj.lastPress=now;keyObj.pressedAt=now;const amount=1;addProgress(amount,'key');playClick(470+Math.random()*140);floatText('+1 SPEED',player.position.x+(Math.random()-.5)*1.8,player.position.y+2.8,player.position.z-.6,'#fff3a6');}
-function processKeyContacts(){for(const k of keyObjects){if(k.island!==state.checkpoint&&Math.abs(k.worldZ-player.position.z)>24)continue;const d=Math.hypot(k.worldX-player.position.x,k.worldZ-player.position.z);if(d<1.85&&player.position.y<3.3)activateKey(k);}}
-function updateMovement(dt){if(isPaused)return;const forward=Number(keysDown.has('KeyW')||keysDown.has('ArrowUp'))-Number(keysDown.has('KeyS')||keysDown.has('ArrowDown'));const side=Number(keysDown.has('KeyD')||keysDown.has('ArrowRight'))-Number(keysDown.has('KeyA')||keysDown.has('ArrowLeft'));const sprint=keysDown.has('ShiftLeft')||keysDown.has('ShiftRight');const fly=keysDown.has('Space');
-  const moveSpeed=5.4+Math.min(18,Math.sqrt(state.speed)*.45)+(sprint?4:0);const yaw=cameraYaw;const wish=new THREE.Vector3(Math.sin(yaw)*forward+Math.cos(yaw)*side,0,-Math.cos(yaw)*forward+Math.sin(yaw)*side);if(wish.lengthSq()>1)wish.normalize();
-  const horizontal=new THREE.Vector3(playerVelocity.x,0,playerVelocity.z);const accel=wish.lengthSq()>0?15:8;horizontal.lerp(wish.multiplyScalar(moveSpeed),1-Math.exp(-accel*dt));playerVelocity.x=horizontal.x;playerVelocity.z=horizontal.z;
-  const floor=floorAt(player.position.x,player.position.z);const onGround=floor!==null&&player.position.y<=floor+.12;
-  if(onGround){player.position.y=floor+.05;if(playerVelocity.y<0)playerVelocity.y=0;if(keysDown.has('Space')&&!isFlying){playerVelocity.y=8.2;isFlying=true;}}
-  if(fly){isFlying=true;const lift=4.2+state.wingPower*1.1;playerVelocity.y=THREE.MathUtils.lerp(playerVelocity.y,lift,.12);if(performance.now()-lastFlightAwardAt>950){lastFlightAwardAt=performance.now();addProgress(1,'flight');floatText('+1 FLIGHT',player.position.x,player.position.y+3.2,player.position.z,'#91eaff');}}
-  else {isFlying=false;playerVelocity.y-=17*dt;}
+function activateKey(keyObj){const now=performance.now();if(now-keyObj.lastPress<620)return;keyObj.lastPress=now;keyObj.pressedAt=now;const gained=addProgress(1,'key');playClick(470+Math.random()*140);floatText(`+${formatAmount(gained)} SPEED / XP`,player.position.x+(Math.random()-.5)*.8,player.position.y+2.4,player.position.z-.3,'#fff3a6');}
+function processKeyContacts(){for(const k of keyObjects){if(k.island!==state.checkpoint&&Math.abs(k.worldZ-player.position.z)>24)continue;const d=Math.hypot(k.worldX-player.position.x,k.worldZ-player.position.z);if(d<.98&&player.position.y<2.35)activateKey(k);}}
+function updateMovement(dt){if(isPaused)return;
+  const keyboardForward=Number(keysDown.has('KeyW')||keysDown.has('ArrowUp'))-Number(keysDown.has('KeyS')||keysDown.has('ArrowDown'));
+  const keyboardSide=Number(keysDown.has('KeyD')||keysDown.has('ArrowRight'))-Number(keysDown.has('KeyA')||keysDown.has('ArrowLeft'));
+  const forward=mobileInput.active? -mobileInput.y:keyboardForward;const side=mobileInput.active?mobileInput.x:keyboardSide;
+  const sprint=keysDown.has('ShiftLeft')||keysDown.has('ShiftRight')||mobileSprintHeld;
+  const yaw=cameraYaw;const wish=new THREE.Vector3(-Math.sin(yaw)*forward+Math.cos(yaw)*side,0,-Math.cos(yaw)*forward-Math.sin(yaw)*side);if(wish.lengthSq()>1)wish.normalize();
+  const baseSpeed=6+Math.min(22,Math.sqrt(Math.max(0,state.speed))*1.15);const moveSpeed=baseSpeed+(sprint?4:0);const flyingNow=flightRemaining>0;const effectiveSpeed=moveSpeed*(flyingNow?1+.48*state.wingPower:1);
+  const horizontal=new THREE.Vector3(playerVelocity.x,0,playerVelocity.z);const accel=wish.lengthSq()>0?16:9;horizontal.lerp(wish.multiplyScalar(effectiveSpeed),1-Math.exp(-accel*dt));playerVelocity.x=horizontal.x;playerVelocity.z=horizontal.z;
+  const floor=floorAt(player.position.x,player.position.z);const wasAboveFloor=player.position.y>=(floor??999)+.1;const onGround=floor!==null&&player.position.y<=floor+.16;
+  if(onGround){player.position.y=floor+.05;if(playerVelocity.y<0)playerVelocity.y=0;if(flightRemaining<=0){isFlying=false;flightUsedSinceGrounded=false;}lastGroundedAt=performance.now();}
+  if(flightRemaining>0){flightRemaining=Math.max(0,flightRemaining-dt);playerVelocity.y=THREE.MathUtils.lerp(playerVelocity.y,.75,1-Math.exp(-2.4*dt));isFlying=true;}else{isFlying=false;playerVelocity.y-=18*dt;}
   player.position.addScaledVector(playerVelocity,dt);
-  // Prevent dropping too far under the world; respawn at most recent island checkpoint.
-  if(player.position.y<-22){respawnAtCheckpoint();}
-  // Slight edge guard on each island: allow walking off, but island keys remain physical reward surfaces.
-  const running=wish.lengthSq()>.01&&onGround;const t=performance.now()*.012;
-  legL.rotation.x=running?Math.sin(t*(sprint?1.8:1))*0.65:Math.sin(t)*.025;legR.rotation.x=running?-Math.sin(t*(sprint?1.8:1))*0.65:Math.sin(t+1)*.025;
-  armL.rotation.x=running?-legL.rotation.x*.75:(fly?-.45:0);armR.rotation.x=running?-legR.rotation.x*.75:(fly?-.45:0);
-  torso.rotation.z=side*.055;if(horizontal.lengthSq()>.08)player.rotation.y=Math.atan2(playerVelocity.x,-playerVelocity.z);
-  player.position.y+=running?Math.abs(Math.sin(t*2))*.025:0;
-  wingLeft.rotation.z=fly?Math.sin(performance.now()*.018)*.48-.35:Math.sin(performance.now()*.002)*.04;
-  wingRight.rotation.z=fly?-Math.sin(performance.now()*.018)*.48+.35:-Math.sin(performance.now()*.002)*.04;
+  // If a player reaches an island platform, land them gently and recharge their one-tap flight.
+  const landingFloor=floorAt(player.position.x,player.position.z);if(landingFloor!==null&&player.position.y<=landingFloor+.1&&playerVelocity.y<=0){player.position.y=landingFloor+.05;playerVelocity.y=0;if(!onGround){flightUsedSinceGrounded=false;flightRemaining=0;isFlying=false;}}
+  if(player.position.y<-22)respawnAtCheckpoint();
+  const running=wish.lengthSq()>.01&&onGround;const now=performance.now();if(running||isFlying)locomotionPhase+=dt*(isFlying?14:(sprint?13.5:9.5));
+  $('flightTimeText').textContent=flightRemaining>0?`${flightRemaining.toFixed(1)}s`:(flightUsedSinceGrounded?'USED':`${(5.5+state.wingPower*1.65).toFixed(1)}s`);
+  animateAvatar(playerAvatar,locomotionPhase,running,isFlying,sprint);
+  if(wish.lengthSq()>.02){const targetRotation=Math.atan2(-playerVelocity.x,-playerVelocity.z);player.rotation.y=lerpAngle(player.rotation.y,targetRotation,1-Math.exp(-12*dt));}
+  player.position.y+=running?Math.abs(Math.sin(locomotionPhase*2))*.018:0;
   playerShadow.visible=onGround;playerShadow.material.opacity=THREE.MathUtils.clamp(1-(player.position.y-(floor??0))/22,.05,.2);
   processKeyContacts();
-  // Touching a laser beam resets you to the latest safely claimed island.
-  for(const gate of laserZones){if(Math.abs(player.position.x-gate.x)<gate.halfWidth&&Math.abs(player.position.z-gate.z)<.55&&player.position.y<1.75){respawnAtCheckpoint();showToast('Laser gate! Try jumping or flying over it.');break;}}
-  // Track treadmill occupancy; the belt only rewards players after the rebirth unlock.
+  // Lasers are checked in full 3D and exist only over the gaps, never on safe islands.
+  for(const gate of laserZones){if(Math.abs(player.position.x-gate.x)<gate.halfWidth&&Math.abs(player.position.z-gate.z)<.85&&Math.abs(player.position.y-gate.y)<1.05){respawnAtCheckpoint();showToast('Air laser hit! Returned to your latest island.');break;}}
   const treadmillWorld=treadmillGroup.getWorldPosition(new THREE.Vector3());const onTreadmill=distance2D(player.position,treadmillWorld)<4.4&&onGround;
-  if(onTreadmill&&running&&state.rebirths>=2&&state.treadmillTier>0&&performance.now()-lastTreadmillAwardAt>1000){lastTreadmillAwardAt=performance.now();const tier=treadmillData.find(t=>t.tier===state.treadmillTier);addProgress(tier?.mult||5,'treadmill');floatText(`+${tier?.mult||5} TRAINING`,player.position.x,player.position.y+3,player.position.z,'#7ef2c1');}
-  const near=nearestInteractable();showPrompt(near?`[E] ${near.label}`:'');
+  if(onTreadmill&&running&&state.rebirths>=2&&state.treadmillTier>0&&performance.now()-lastTreadmillAwardAt>1000){lastTreadmillAwardAt=performance.now();const tier=treadmillData.find(t=>t.tier===state.treadmillTier);const gained=addProgress(tier?.mult||5,'treadmill');floatText(`+${formatAmount(gained)} SPEED / XP`,player.position.x,player.position.y+3,player.position.z,'#7ef2c1');}
+  const near=nearestInteractable();showPrompt(near?`[${matchMedia('(pointer:coarse)').matches?'INTERACT':'E'}] ${near.label}`:'');
 }
-function respawnAtCheckpoint(){const isl=islands[state.checkpoint]||islands[0];player.position.set(isl.x-2.275,.83,isl.z+15.5);playerVelocity.set(0,0,0);showToast('Back at your last island checkpoint.');}
+function respawnAtCheckpoint(){const spawn=checkpointSpawn(state.checkpoint);player.position.copy(spawn);state.pos.copy(spawn);playerVelocity.set(0,0,0);flightRemaining=0;isFlying=false;flightUsedSinceGrounded=false;showToast(`Respawned at ${islandNames[state.checkpoint]||islandNames[0]}.`);}
 
 // Key button animation: press down, then spring up.
 function updateKeyAnimations(){const now=performance.now();for(const k of keyObjects){if(k.pressedAt){const t=(now-k.pressedAt)/240;const down=Math.max(0,1-t);const bounce=t>1?Math.sin((t-1)*Math.PI*3)*.055:0;k.cap.position.y=.25-down*.19+bounce;if(t>1.7){k.cap.position.y=.25;k.pressedAt=0;}}}}
@@ -416,27 +533,27 @@ function updateDecor(dt){for(const isl of islands){isl.beacon.rotation.y+=dt*.55
 const cloudGroups=world.children.filter(c=>c.type==='Group'&&c.children.length===5);
 
 // ---------- Multiplayer snapshots ----------
-function makeRemote(id,name){const group=new THREE.Group();const body=addBox(group,1.05,1.2,.62,mat(0x74a6ed),0,1.55,0);addBox(group,.78,.78,.78,mat(0xffd8bd),0,2.55,0);addBox(group,.35,.95,.4,mat(0x293452),-.3,.55,0);addBox(group,.35,.95,.4,mat(0x293452),.3,.55,0);scene.add(group);const tag=document.createElement('div');tag.className='pill';tag.textContent=name;tag.style.position='fixed';tag.style.zIndex='3';tag.style.pointerEvents='none';tag.style.transform='translate(-50%,-50%)';tag.style.background='rgba(14,22,48,.82)';tag.style.color='white';document.body.appendChild(tag);remotes.set(id,{group,tag,name});return remotes.get(id);}
+function makeRemote(id,name,wingIndex=0){const avatar=createAvatar();scene.add(avatar.group);applyWingAppearanceTo(avatar,wingIndex);const tag=document.createElement('div');tag.className='pill';tag.textContent=name;tag.style.position='fixed';tag.style.zIndex='3';tag.style.pointerEvents='none';tag.style.transform='translate(-50%,-50%)';tag.style.background='rgba(14,22,48,.82)';tag.style.color='white';document.body.appendChild(tag);const remote={avatar,group:avatar.group,tag,name,wingIndex,phase:0,moving:false,sprinting:false,flying:false};remotes.set(id,remote);return remote;}
 function projectRemoteLabels(){for(const r of remotes.values()){const p=r.group.position.clone().add(new THREE.Vector3(0,3.5,0)).project(camera);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;r.tag.style.left=`${x}px`;r.tag.style.top=`${y}px`;r.tag.style.display=p.z<1?'block':'none';}}
-async function networkHeartbeat(){if(!session?.token||!isOnlineConfigured()||!state.online)return;const now=Date.now();if(now-lastHeartbeatAt<CONFIG.SEND_INTERVAL_MS)return;lastHeartbeatAt=now;try{await postBackend('heartbeat',{token:session.token,x:player.position.x,y:player.position.y,z:player.position.z,rotation:player.rotation.y,level:state.level,speed:Math.floor(state.speed),island:state.checkpoint},false);}catch(e){console.warn('Heartbeat failed',e);}}
-async function pollRoom(){if(!session?.token||!isOnlineConfigured()||!state.online)return;const now=Date.now();if(now-lastRoomPollAt<CONFIG.POLL_INTERVAL_MS)return;lastRoomPollAt=now;try{const result=await jsonp({action:'room',room:CONFIG.ROOM_ID,playerId:session.playerId});if(!result.ok)return;const seen=new Set();for(const p of (result.players||[])){if(p.playerId===session.playerId)continue;seen.add(p.playerId);let r=remotes.get(p.playerId);if(!r)r=makeRemote(p.playerId,p.username||'Player');remoteTargets.set(p.playerId,{x:p.x,y:p.y,z:p.z,rotation:p.rotation||0,at:performance.now()});}for(const [id,r] of remotes){if(!seen.has(id)){scene.remove(r.group);r.tag.remove();remotes.delete(id);remoteTargets.delete(id);}}}catch(e){console.warn('Room poll failed',e);}}
-function updateRemotes(dt){for(const [id,r] of remotes){const target=remoteTargets.get(id);if(!target)continue;r.group.position.lerp(new THREE.Vector3(target.x,target.y,target.z),1-Math.exp(-5*dt));r.group.rotation.y=THREE.MathUtils.lerp(r.group.rotation.y,target.rotation,1-Math.exp(-5*dt));}}
+async function networkHeartbeat(){if(!session?.token||!isOnlineConfigured()||!state.online)return;const now=Date.now();if(now-lastHeartbeatAt<CONFIG.SEND_INTERVAL_MS)return;lastHeartbeatAt=now;try{await postBackend('heartbeat',{token:session.token,x:player.position.x,y:player.position.y,z:player.position.z,rotation:player.rotation.y,level:state.level,speed:Math.floor(state.speed),island:state.checkpoint,wingIndex:state.wingIndex,moving:playerVelocity.lengthSq()>.8,sprinting:keysDown.has('ShiftLeft')||keysDown.has('ShiftRight')||mobileSprintHeld,flying:isFlying},false);}catch(e){console.warn('Heartbeat failed',e);}}
+async function pollRoom(){if(!session?.token||!isOnlineConfigured()||!state.online)return;const now=Date.now();if(now-lastRoomPollAt<CONFIG.POLL_INTERVAL_MS)return;lastRoomPollAt=now;try{const result=await jsonp({action:'room',room:CONFIG.ROOM_ID,playerId:session.playerId});if(!result.ok)return;const seen=new Set();for(const p of (result.players||[])){if(p.playerId===session.playerId)continue;seen.add(p.playerId);let r=remotes.get(p.playerId);if(!r)r=makeRemote(p.playerId,p.username||'Player',p.wingIndex||0);r.wingIndex=Number(p.wingIndex)||0;applyWingAppearanceTo(r.avatar,r.wingIndex);r.moving=!!p.moving;r.sprinting=!!p.sprinting;r.flying=!!p.flying;remoteTargets.set(p.playerId,{x:p.x,y:p.y,z:p.z,rotation:p.rotation||0,at:performance.now()});}for(const [id,r] of remotes){if(!seen.has(id)){scene.remove(r.group);r.tag.remove();remotes.delete(id);remoteTargets.delete(id);}}}catch(e){console.warn('Room poll failed',e);}}
+function updateRemotes(dt){for(const [id,r] of remotes){const target=remoteTargets.get(id);if(!target)continue;r.group.position.lerp(new THREE.Vector3(target.x,target.y,target.z),1-Math.exp(-8*dt));r.group.rotation.y=lerpAngle(r.group.rotation.y,target.rotation,1-Math.exp(-8*dt));if(r.moving||r.flying)r.phase+=dt*(r.flying?14:(r.sprinting?13.5:9));animateAvatar(r.avatar,r.phase,r.moving,r.flying,r.sprinting);}}
 
 // ---------- UI events ----------
 $('loginTab').addEventListener('click',()=>{accountMode='login';$('loginTab').classList.add('active');$('signupTab').classList.remove('active');$('accountSubmit').textContent='SIGN IN →';$('passwordInput').setAttribute('autocomplete','current-password');$('accountError').textContent='';});
 $('signupTab').addEventListener('click',()=>{accountMode='signup';$('signupTab').classList.add('active');$('loginTab').classList.remove('active');$('accountSubmit').textContent='CREATE ACCOUNT';$('passwordInput').setAttribute('autocomplete','new-password');$('accountError').textContent='';});
 $('accountSubmit').addEventListener('click',accountSubmit);$('guestBtn').addEventListener('click',playGuest);$('passwordInput').addEventListener('keydown',e=>{if(e.key==='Enter')accountSubmit();});$('usernameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('passwordInput').focus();});
-$('homePlayBtn').addEventListener('click',()=>{ui.home.classList.add('hidden');activeOverlay='';startGameUI();});$('homeSettingsBtn').addEventListener('click',()=>{returnHomeAfterSettings=true;openOverlay('settings');});
-$('pauseBtn').addEventListener('click',()=>openOverlay('pause'));$('resumeBtn').addEventListener('click',closeOverlays);$('pauseSettingsBtn').addEventListener('click',()=>{returnHomeAfterSettings=false;openOverlay('settings');});$('returnHomeBtn').addEventListener('click',()=>{saveNow();ui.topbar.classList.add('hidden');ui.left.classList.add('hidden');ui.right.classList.add('hidden');ui.bottom.classList.add('hidden');showHome();});
-$('shopBtn').addEventListener('click',()=>{renderShop();openOverlay('shop');});$('treadmillBtn').addEventListener('click',()=>{renderTreadmills();openOverlay('treadmill');});$('rebirthBtn').addEventListener('click',tryRebirth);$('settingsBtn').addEventListener('click',()=>openOverlay('settings'));$('profileBtn').addEventListener('click',()=>openOverlay('profile'));
-$('qualitySelect').addEventListener('change',e=>{quality=e.target.value;renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='high'?1.8:quality==='medium'?1.25:1));renderer.shadowMap.enabled=quality!=='low';sun.castShadow=quality==='high';});$('soundSelect').addEventListener('change',e=>soundOn=e.target.value==='on');$('sensitivitySelect').addEventListener('change',e=>sensitivity=Number(e.target.value));
-$('signOutBtn').addEventListener('click',()=>{saveNow();if(session?.token)postBackend('logout',{token:session.token},false).catch(()=>{});session=null;localStorage.removeItem('keybound_session');closeOverlays();ui.topbar.classList.add('hidden');ui.left.classList.add('hidden');ui.right.classList.add('hidden');ui.bottom.classList.add('hidden');ui.account.classList.remove('hidden');isPaused=true;});
+$('homePlayBtn').addEventListener('click',()=>{ui.home.classList.add('hidden');activeOverlay='';startGameUI();});$('homeSettingsBtn').addEventListener('click',()=>{returnHomeAfterSettings=true;refreshSettings();openOverlay('settings');});
+$('pauseBtn').addEventListener('click',()=>openOverlay('pause'));$('resumeBtn').addEventListener('click',closeOverlays);$('pauseSettingsBtn').addEventListener('click',()=>{returnHomeAfterSettings=false;refreshSettings();openOverlay('settings');});$('returnHomeBtn').addEventListener('click',()=>{saveNow();ui.topbar.classList.add('hidden');ui.left.classList.add('hidden');ui.right.classList.add('hidden');ui.bottom.classList.add('hidden');$('mobileControls').classList.add('hidden');showHome();});
+$('shopBtn').addEventListener('click',()=>{renderShop();openOverlay('shop');});$('treadmillBtn').addEventListener('click',()=>{renderTreadmills();openOverlay('treadmill');});$('rebirthBtn').addEventListener('click',tryRebirth);$('settingsBtn').addEventListener('click',()=>{refreshSettings();openOverlay('settings');});$('profileBtn').addEventListener('click',()=>openOverlay('profile'));
+$('qualitySelect').addEventListener('change',e=>{quality=e.target.value;renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='high'?1.8:quality==='medium'?1.25:1));renderer.shadowMap.enabled=quality!=='low';sun.castShadow=quality==='high';});$('soundSelect').addEventListener('change',e=>soundOn=e.target.value==='on');$('saveEmailBtn').addEventListener('click',saveEmail);$('verifyEmailBtn').addEventListener('click',verifyEmail);
+$('signOutBtn').addEventListener('click',async()=>{await saveNow();if(session?.token)await postBackend('logout',{token:session.token},false).catch(()=>{});session=null;localStorage.removeItem('keybound_session');closeOverlays();ui.topbar.classList.add('hidden');ui.left.classList.add('hidden');ui.right.classList.add('hidden');ui.bottom.classList.add('hidden');$('mobileControls').classList.add('hidden');ui.account.classList.remove('hidden');isPaused=true;});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.close);el.classList.add('hidden');closeOverlays();}));
 $('settingsDone').addEventListener('click',()=>{if(returnHomeAfterSettings){returnHomeAfterSettings=false;showHome();}else closeOverlays();});
 
 // ---------- Render loop ----------
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);frameCount++;if(!isPaused){updateMovement(dt);updateCamera(dt);}else{updateCamera(dt*.5);}updateKeyAnimations();updateParticles(dt);updateRemotes(dt);updateDecor(dt);if(frameCount%12===0){projectRemoteLabels();}if(frameCount%30===0){networkHeartbeat();pollRoom();}renderer.render(scene,camera);}
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);frameCount++;if(!isPaused){updateMovement(dt);updateCamera(dt);}else{updateCamera(dt*.5);}updateKeyAnimations();updateParticles(dt);updateRemotes(dt);updateDecor(dt);if(frameCount%12===0){projectRemoteLabels();}if(frameCount%12===0){networkHeartbeat();pollRoom();}if(frameCount%180===0){maybeSave();}renderer.render(scene,camera);}
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(matchMedia('(pointer:coarse)').matches||innerWidth<760){if(!isPaused)$('mobileControls').classList.remove('hidden');}else $('mobileControls').classList.add('hidden');});
 window.addEventListener('beforeunload',()=>{writeLocalProfile();if(session?.token&&isOnlineConfigured())navigator.sendBeacon?.(CONFIG.API_URL,new URLSearchParams({payload:JSON.stringify({action:'save',token:session.token,profile:profilePayload()})}));});
 
 // Start in account screen. Local profile data is browser-local until backend is configured.
@@ -444,7 +561,7 @@ async function init(){
   if(isOnlineConfigured()){$('backendNotice').innerHTML='Shared accounts and the friends room are enabled. Your progress will be saved to the connected Google Sheet.';}else{$('backendNotice').innerHTML='Local demo is available now. To enable shared accounts and multiplayer, deploy the included Apps Script and paste its web app URL into <b>CONFIG.API_URL</b> in index.html. Use a unique password; do not reuse an important password.';}
   $('usernameInput').value=localStorage.getItem('keybound_last_username')||'';
   const saved=localStorage.getItem('keybound_session');if(saved&&isOnlineConfigured()){try{session=JSON.parse(saved);$('usernameInput').value=session.username||$('usernameInput').value;}catch{session=null;}}
-  renderShop();renderTreadmills();updateHud();
+  renderShop();renderTreadmills();updateHud();if(matchMedia('(pointer:coarse)').matches||innerWidth<760)$('mobileControls').classList.remove('hidden');
   setTimeout(()=>{$('loading').style.opacity='0';setTimeout(()=>$('loading').remove(),420);},650);
   animate();
   if(session?.token&&isOnlineConfigured()){try{const resumed=await postBackend('resume',{token:session.token});if(resumed.ok){state.username=resumed.username;applyProfile(resumed.profile);setConnection(true);ui.account.classList.add('hidden');showHome();showToast(`Welcome back, ${state.username}!`);}else{localStorage.removeItem('keybound_session');session=null;}}catch(e){console.warn('Session restore skipped:',e);localStorage.removeItem('keybound_session');session=null;}}
