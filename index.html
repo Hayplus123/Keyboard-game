@@ -980,7 +980,7 @@
                     <div class="stat-value pink" id="speedValue">0</div>
                 </div>
                 <div class="stat glass">
-                    <div class="stat-label">✦ Level</div>
+                    <div class="stat-label">✦ Fly Power / Level</div>
                     <div class="stat-value blue" id="levelValue">1</div>
                 </div>
                 <div class="stat glass">
@@ -1034,12 +1034,12 @@
                 <strong id="multiText" class="pink-text">x1</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
-                <span>Wing power</span>
+                <span>Wing tier</span>
                 <strong id="wingPowerText" class="blue-text">1</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
-                <span>Flight power</span>
-                <strong id="flightTimeText" class="blue-text">12 / 12 charges</strong>
+                <span>FLY energy</span>
+                <strong id="flightTimeText" class="blue-text">10 / 10 energy</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
                 <span>Island</span>
@@ -1132,7 +1132,7 @@
             <div class="modal wide glass">
                 <div class="eyebrow">FLIGHT COLLECTION</div>
                 <h1>Wing shop 🪽</h1>
-                <p>Every new wing tier adds 2 FLY charges and a permanent XP multiplier bonus. You start with 12 charges. Buy wings in order; costs double each time.</p>
+                <p>Every new wing tier adds flight energy and a permanent XP multiplier bonus. Your Fly Power level increases your maximum energy. Buy wings in order; costs double each time.</p>
                 <div class="small-row" style="margin:5px 0 13px">
                     <span>Your trophies</span>
                     <strong id="shopTrophies" class="gold-text">0</strong>
@@ -1147,7 +1147,7 @@
             <div class="modal wide glass">
                 <div class="eyebrow">TRAINING FLOOR</div>
                 <h1>Treadmill upgrades 🏃</h1>
-                <p>Treadmills unlock at Rebirth 1. Higher tiers provide more speed per second. The treadmill pad is on the starting island.</p>
+                <p>Treadmills unlock at Rebirth 1. Stand on the treadmill to earn XP every second, even while standing still. Higher tiers provide more XP per second.</p>
                 <div id="treadmillCards" class="shop-grid"></div>
                 <div class="row-buttons">
                     <button class="secondary" data-close="treadmillOverlay">CLOSE</button>
@@ -1225,7 +1225,7 @@
                     <strong id="profileRebirths">0</strong>
                 </div>
                 <div class="small-row" style="margin-top:8px">
-                    <span>Wing power</span>
+                    <span>Wing tier</span>
                     <strong id="profileWing">1</strong>
                 </div>
                 <div class="row-buttons">
@@ -1271,8 +1271,8 @@
             let isPaused = true;
             let mobileSprintHeld = false;
             let mobileMode = ['auto', 'on', 'off'].includes(localStorage.getItem('keybound_mobile_mode_v1')) ? localStorage.getItem('keybound_mobile_mode_v1') : 'auto';
-            let flightCharges = 12;
-            let flightMaxCharges = 12;
+            let flightCharges = 10;
+            let flightMaxCharges = 10;
             let flightArcActive = false;
             let flightBoostFlash = 0;
             let currentIsland = 0;
@@ -1290,15 +1290,19 @@
             const keysDown = new Set();
             const FLAP_BASE_IMPULSE = 4.4;
             const FLAP_WING_IMPULSE = 0.05;
-            const FLAP_VERTICAL_CAP = 4.8;
+            const FLAP_VERTICAL_CAP = 5.25;
             const FLIGHT_GRAVITY = 9.8;
-            const FLAP_COOLDOWN_MS = 380;
-            const BASE_FLY_CHARGES = 10;
+            const FLAP_COOLDOWN_MS = 90;
+            const BASE_FLY_CHARGES = 8;
+            const FLY_CHARGES_PER_LEVEL = 2;
             const FLY_CHARGES_PER_WING_POWER = 2;
-            function maxFlyChargesForWing(power) {
-                return BASE_FLY_CHARGES + Math.max(1, Math.floor(Number(power) || 1)) * FLY_CHARGES_PER_WING_POWER;
+            function maxFlyChargesForPower(level, power) {
+                const flyLevel = Math.max(1, Math.floor(Number(level) || 1));
+                const wingTier = Math.max(1, Math.floor(Number(power) || 1));
+                return BASE_FLY_CHARGES + flyLevel * FLY_CHARGES_PER_LEVEL + (wingTier - 1) * FLY_CHARGES_PER_WING_POWER;
             }
             let lastFlapAt = 0;
+            let localTrophyTripNeedsIsland = false;
             const remotes = new Map();
             const remoteTargets = new Map();
             const pressedKeys = new Map();
@@ -1349,6 +1353,7 @@
             const wingData = [{
                 name: 'Starter Feathers',
                 desc: 'Your first pair. Light and reliable.',
+                emoji: '🪶',
                 cost: 0,
                 lift: 1.0,
                 xpBonus: 0,
@@ -1356,45 +1361,115 @@
             }, {
                 name: 'Cotton Candy',
                 desc: 'A soft boost with a sweet pink glow.',
+                emoji: '🍬',
                 cost: 1,
                 lift: 1.25,
                 xpBonus: .15,
                 color: 0xff78bf
             }, {
                 name: 'Sapphire Breeze',
-                desc: 'More flight time and a stronger XP boost.',
+                desc: 'Clear blue feathers with a stronger XP bonus.',
+                emoji: '💎',
                 cost: 2,
                 lift: 1.55,
                 xpBonus: .30,
                 color: 0x72dfff
             }, {
                 name: 'Amethyst Glide',
-                desc: 'A stronger, smoother glide.',
+                desc: 'Violet wings made for long journeys.',
+                emoji: '🔮',
                 cost: 4,
                 lift: 1.9,
                 xpBonus: .45,
                 color: 0xa78bfa
             }, {
                 name: 'Golden Comet',
-                desc: 'A powerful flight upgrade.',
+                desc: 'A bright golden flight upgrade.',
+                emoji: '🌟',
                 cost: 8,
                 lift: 2.35,
                 xpBonus: .60,
                 color: 0xffd36a
             }, {
                 name: 'Aurora Wings',
-                desc: 'Bright trails and excellent lift.',
+                desc: 'Northern-light colours and a stronger boost.',
+                emoji: '🌈',
                 cost: 16,
                 lift: 2.9,
                 xpBonus: .75,
                 color: 0x79efc5
             }, {
                 name: 'Starlight',
-                desc: 'A rare high-power wing set.',
+                desc: 'A rare set filled with star-like energy.',
+                emoji: '✨',
                 cost: 32,
                 lift: 3.6,
                 xpBonus: .90,
                 color: 0xffffff
+            }, {
+                name: 'Obsidian Prism',
+                desc: 'Dark crystal wings with a vivid edge.',
+                emoji: '🔷',
+                cost: 64,
+                lift: 4.2,
+                xpBonus: 1.05,
+                color: 0x6b72ff
+            }, {
+                name: 'Celestial Nova',
+                desc: 'A radiant burst of celestial energy.',
+                emoji: '☄️',
+                cost: 128,
+                lift: 4.9,
+                xpBonus: 1.20,
+                color: 0xff9f6e
+            }, {
+                name: 'Storm Dragon',
+                desc: 'Storm-blue wings with powerful lift.',
+                emoji: '🐉',
+                cost: 256,
+                lift: 5.7,
+                xpBonus: 1.35,
+                color: 0x4c9bba
+            }, {
+                name: 'Solar Phoenix',
+                desc: 'Fiery wings that glow like sunrise.',
+                emoji: '🔥',
+                cost: 512,
+                lift: 6.6,
+                xpBonus: 1.50,
+                color: 0xff7047
+            }, {
+                name: 'Lunar Monarch',
+                desc: 'Silver moonlight feathers.',
+                emoji: '🌙',
+                cost: 1024,
+                lift: 7.6,
+                xpBonus: 1.65,
+                color: 0xc5d2ff
+            }, {
+                name: 'Void Eclipse',
+                desc: 'A mysterious violet-black aura.',
+                emoji: '🌌',
+                cost: 2048,
+                lift: 8.8,
+                xpBonus: 1.80,
+                color: 0x7540ad
+            }, {
+                name: 'Infinity Halo',
+                desc: 'A brilliant ring of endless light.',
+                emoji: '💫',
+                cost: 4096,
+                lift: 10.1,
+                xpBonus: 1.95,
+                color: 0x7fffe1
+            }, {
+                name: 'Cosmic Sovereign',
+                desc: 'The ultimate wings of the known sky.',
+                emoji: '👑',
+                cost: 8192,
+                lift: 11.6,
+                xpBonus: 2.10,
+                color: 0xffe6a6
             }];
             const treadmillData = [{
                 tier: 1,
@@ -1438,6 +1513,11 @@
                 name: 'Starlight Treadmill'
             }];
             const islandNames = ['Keyboard Cove', 'Candy Keyway', 'Chocolate Circuit', 'Marshmallow Heights', 'Soda Skyway'];
+            const TOTAL_ISLANDS = 105;
+            // Five original islands plus 100 new islands.
+            function islandName(index) {
+                return islandNames[index] || `Sky Key ${index + 1}`;
+            }
 
             // ---------- Three.js scene ----------
             const mount = $('game');
@@ -1494,7 +1574,7 @@
             const world = new THREE.Group();
             scene.add(world);
             const islands = [];
-            const keyObjects = [];
+            const keyObjectsByIsland = new Map();
             const interactables = [];
             const laserZones = [];
             const tempVec = new THREE.Vector3();
@@ -1618,7 +1698,9 @@
                         if (!keyBatchItems.has(keyType))
                             keyBatchItems.set(keyType, []);
                         keyBatchItems.get(keyType).push(keyObj);
-                        keyObjects.push(keyObj);
+                        if (!keyObjectsByIsland.has(index))
+                            keyObjectsByIsland.set(index, []);
+                        keyObjectsByIsland.get(index).push(keyObj);
                     }
                 }
                 // A runway rim / island label beacon.
@@ -1714,8 +1796,16 @@
                 islands.push(islandData);
                 return islandData;
             }
-            for (let i = 0; i < 5; i++)
-                addIsland(i, (i % 2 === 0 ? 0 : 16), -i * 150);
+            let islandZ = 0;
+            for (let i = 0; i < TOTAL_ISLANDS; i++) {
+                // Islands begin 8 units apart edge-to-edge; each following gap grows by 0.5 units.
+                const islandX = Math.sin(i * 0.43) * 7;
+                addIsland(i, islandX, islandZ);
+                if (i < TOTAL_ISLANDS - 1) {
+                    const edgeGap = 8 + i * 0.5;
+                    islandZ -= 42 + edgeGap;
+                }
+            }
             buildKeyBatches();
 
             // Floating laser obstacles are suspended only in the open-air gaps between islands.
@@ -1775,8 +1865,10 @@
                 }
                 return g;
             }
-            for (let i = 0; i < 24; i++)
-                cloud((Math.sin(i * 4.1) * 90), -5 + (i % 3) * 2, -i * 19 - 10, .55 + (i % 4) * .15);
+            islands.forEach( (isl, i) => {
+                cloud(isl.x + Math.sin(i * 4.1) * 72, -5 + (i % 3) * 2, isl.z - 25, .55 + (i % 4) * .15);
+            }
+            );
             function addCandyDecor() {
                 for (let i = 0; i < 18; i++) {
                     const x = Math.sin(i * 7.7) * 100
@@ -2058,6 +2150,13 @@
             function wingXpBonus() {
                 return wingData[state.wingIndex]?.xpBonus || 0;
             }
+            function refreshFlightCapacity(grantNewCapacity=false) {
+                const nextMax = maxFlyChargesForPower(state.level, state.wingPower);
+                const increase = Math.max(0, nextMax - flightMaxCharges);
+                flightMaxCharges = nextMax;
+                flightCharges = grantNewCapacity ? Math.min(flightMaxCharges, flightCharges + increase) : Math.min(flightCharges, flightMaxCharges);
+                return increase;
+            }
             // Rebirth count is the source of truth. The displayed multiplier is recalculated, never trusted from storage.
             function multiplier() {
                 return Math.max(1, Math.floor(Number(state.rebirths) || 0)) + wingXpBonus();
@@ -2113,7 +2212,7 @@
                         field: 'Level',
                         actual: actualLevel,
                         expected: expected.level,
-                        reason: 'Level is derived from current-run Speed.'
+                        reason: 'Fly Power (Level) is derived from current-run Speed and the increasing XP curve.'
                     });
                 if (Math.abs(actualXp - expected.xp) > .03)
                     issues.push({
@@ -2131,13 +2230,13 @@
                         expected: expectedWingPower,
                         reason: 'Wing power must equal owned wing tier plus one.'
                     });
-                const expectedFlyMax = maxFlyChargesForWing(expectedWingPower);
+                const expectedFlyMax = maxFlyChargesForPower(expected.level, expectedWingPower);
                 if (p.flyMaxCharges !== undefined && Number(p.flyMaxCharges) !== expectedFlyMax)
                     issues.push({
                         field: 'Maximum FLY charges',
                         actual: Number(p.flyMaxCharges),
                         expected: expectedFlyMax,
-                        reason: 'Maximum FLY charges are 10 plus 2 for each wing-power level.'
+                        reason: 'Maximum FLY charges are 8 plus 2 per Fly Power level and 2 per additional wing tier.'
                     });
                 if (p.flyCharges !== undefined && (Number(p.flyCharges) < 0 || Number(p.flyCharges) > expectedFlyMax))
                     issues.push({
@@ -2245,7 +2344,8 @@
                     leveled = true;
                 }
                 if (leveled) {
-                    showToast(`LEVEL UP! Level ${state.level}`);
+                    refreshFlightCapacity(true);
+                    showToast(`FLY POWER UP! Level ${state.level} · +${FLY_CHARGES_PER_LEVEL} flight energy`);
                     playClick(760);
                 }
                 updateHud();
@@ -2263,7 +2363,7 @@
                     return;
                 const req = requiredRebirthLevel();
                 if (state.level < req) {
-                    showToast(`Reach level ${req} to rebirth.`);
+                    showToast(`Reach Fly Power ${req} to rebirth.`);
                     return;
                 }
                 const nextMultiplier = Math.max(1, state.rebirths + 1) + wingXpBonus();
@@ -2286,7 +2386,7 @@
                     state.wingPower = Math.max(1, state.wingIndex + 1);
                     state.checkpoint = 0;
                     currentIsland = 0;
-                    flightMaxCharges = maxFlyChargesForWing(state.wingPower);
+                    flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
                     flightCharges = flightMaxCharges;
                     flightArcActive = false;
                     lastFlapAt = 0;
@@ -2313,9 +2413,9 @@
                 $('xpFill').style.width = `${THREE.MathUtils.clamp(state.xp / need, 0, 1) * 100}%`;
                 $('multiText').textContent = `x${multiplier().toFixed(2).replace(/\.00$/, '')}`;
                 $('wingPowerText').textContent = state.wingPower;
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
-                $('islandText').textContent = islandNames[currentIsland] || 'Keyboard Cove';
-                $('rebirthNavLabel').textContent = `Need level ${requiredRebirthLevel()}`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY energy`;
+                $('islandText').textContent = islandName(currentIsland);
+                $('rebirthNavLabel').textContent = `Need Fly Power ${requiredRebirthLevel()}`;
                 $('treadmillNavLabel').textContent = state.rebirths >= 1 ? `Tier ${state.treadmillTier} · Train` : 'Locked · Rebirth 1';
                 $('shopTrophies').textContent = state.trophies;
                 $('profileName').textContent = state.username;
@@ -2336,7 +2436,7 @@
                     const canBuy = next && state.trophies >= w.cost;
                     const card = document.createElement('div');
                     card.className = 'shop-card';
-                    card.innerHTML = `<h3>${['🪶', '🍬', '💎', '🔮', '🌟', '🌈', '✨'][i]} ${w.name}</h3><p>${w.desc}<br><b>FLY charges +${i * 2} · XP bonus +${Math.round(w.xpBonus * 100)}%</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost} 🏆` : 'LOCKED'}</button>`;
+                    card.innerHTML = `<h3>${w.emoji} ${w.name}</h3><p>${w.desc}<br><b>FLY charges +${i * 2} · XP bonus +${Math.round(w.xpBonus * 100)}%</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost.toLocaleString()} 🏆` : 'LOCKED'}</button>`;
                     card.querySelector('button').addEventListener('click', () => buyWing(i));
                     root.appendChild(card);
                 }
@@ -2349,10 +2449,9 @@
                 state.trophies -= item.cost;
                 state.wingIndex = i;
                 state.wingPower = i + 1;
-                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
-                flightCharges = Math.min(flightMaxCharges, flightCharges + FLY_CHARGES_PER_WING_POWER);
+                refreshFlightCapacity(true);
                 applyWingAppearance();
-                showToast(`${item.name} equipped · +2 FLY charges · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
+                showToast(`${item.name} equipped · extra flight energy · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
                 playClick(680);
                 renderShop();
                 updateHud();
@@ -2445,6 +2544,7 @@
                     ...profilePayload(),
                     email: state.email || '',
                     emailVerified: !!state.emailVerified,
+                    localTrophyTripNeedsIsland,
                     localSalt: profiles[state.username.toLowerCase()]?.localSalt,
                     localHash: profiles[state.username.toLowerCase()]?.localHash,
                     updatedAt: Date.now()
@@ -2478,6 +2578,7 @@
                 state.level = migratedProgress.level;
                 state.xp = migratedProgress.xp;
                 state.checkpoint = 0;
+                localTrophyTripNeedsIsland = !!p.localTrophyTripNeedsIsland;
                 state.islandsClaimed = Array.isArray(state.islandsClaimed) ? [...new Set(state.islandsClaimed.map(v => Math.max(0, Math.min(islands.length - 1, Math.floor(Number(v) || 0)))))] : [];
                 if (Array.isArray(p.islandsReached))
                     state.islandsReached = [...new Set(p.islandsReached.map(v => Math.max(0, Math.min(islands.length - 1, Math.floor(Number(v) || 0)))))];
@@ -2493,7 +2594,7 @@
                     state.islandsReached.unshift(0);
                 state.islandsReached.sort( (a, b) => a - b);
                 currentIsland = 0;
-                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
+                flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
                 flightCharges = flightMaxCharges;
                 flightArcActive = false;
                 flightBoostFlash = 0;
@@ -2775,6 +2876,7 @@
                                 checkpoint: 0,
                                 email: '',
                                 emailVerified: false,
+                                localTrophyTripNeedsIsland: false,
                                 localSalt: salt,
                                 localHash
                             };
@@ -2806,6 +2908,7 @@
                 }
             }
             function playGuest() {
+                localTrophyTripNeedsIsland = false;
                 state.username = 'Guest' + Math.floor(100 + Math.random() * 900);
                 state.email = '';
                 state.emailVerified = false;
@@ -2854,16 +2957,16 @@
                 if (now - lastFlapAt < FLAP_COOLDOWN_MS)
                     return false;
                 if (flightCharges <= 0) {
-                    showToast('No FLY charges left. Keep steering toward the next island!');
+                    showToast('Flight energy is empty. Land to recharge!');
                     return false;
                 }
-                // FLY can be activated from the ground or while already airborne.
+                // FLY can be spammed from the ground or mid-air. The short cooldown and velocity cap keep it controllable.
                 flightArcActive = true;
                 flightCharges--;
-                flightBoostFlash = .48;
+                flightBoostFlash = .28;
                 lastFlapAt = now;
-                const impulse = FLAP_BASE_IMPULSE + Math.min(.60, Math.max(0, state.wingPower - 1) * FLAP_WING_IMPULSE);
-                // Each FLY tap gives a small mid-air boost. Repeated taps extend flight, with a velocity cap to prevent rocket-like stacking.
+                const levelLift = Math.min(1.1, Math.sqrt(Math.max(0, state.level - 1)) * .07);
+                const impulse = FLAP_BASE_IMPULSE + levelLift + Math.min(.60, Math.max(0, state.wingPower - 1) * FLAP_WING_IMPULSE);
                 playerVelocity.y = Math.min(FLAP_VERTICAL_CAP, Math.max(-.8, playerVelocity.y) + impulse);
                 isFlying = true;
                 const gain = addProgress(1, 'flight');
@@ -2905,8 +3008,7 @@
                 if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
                     e.preventDefault();
                 if (e.code === 'Space') {
-                    if (!e.repeat)
-                        startFlight();
+                    startFlight();
                     return;
                 }
                 if (e.code === 'KeyX') {
@@ -3034,10 +3136,10 @@
                 }
                 return bestD < 6.4 ? best : null;
             }
-            function resetToIslandOne(message='Returned to Island 1.') {
+            async function resetToIslandOne(message='Returned to Island 1.') {
                 state.checkpoint = 0;
                 currentIsland = 0;
-                keyObjects.forEach(k => k.occupied = false);
+                (keyObjectsByIsland.get(0) || []).forEach(k => k.occupied = false);
                 const spawn = checkpointSpawn(0);
                 player.position.copy(spawn);
                 state.pos.copy(spawn);
@@ -3046,9 +3148,9 @@
                 isFlying = false;
                 flightBoostFlash = 0;
                 lastFlapAt = 0;
-                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
+                flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
                 flightCharges = flightMaxCharges;
-                saveNow();
+                await saveNow();
                 updateHud();
                 if (message)
                     showToast(message);
@@ -3057,7 +3159,11 @@
                 if (index < 0 || index >= islands.length)
                     return;
                 currentIsland = index;
-                keyObjects.forEach(k => k.occupied = false);
+                if (index > 0 && localTrophyTripNeedsIsland) {
+                    localTrophyTripNeedsIsland = false;
+                    writeLocalProfile();
+                }
+                (keyObjectsByIsland.get(index) || []).forEach(k => k.occupied = false);
                 if (!state.islandsReached.includes(index)) {
                     // Only record a new island once the player physically lands there.
                     state.islandsReached.push(index);
@@ -3066,12 +3172,12 @@
                     floatText(`ISLAND ${index + 1} REACHED`, player.position.x, player.position.y + 4, player.position.z, '#a7f5db');
                     saveNow();
                 }
-                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
+                flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
                 flightCharges = flightMaxCharges;
                 lastFlapAt = 0;
                 updateHud();
             }
-            function interact() {
+            async function interact() {
                 const item = nearestInteractable();
                 if (!item) {
                     showToast('Move closer to a platform.');
@@ -3084,17 +3190,46 @@
                         return;
                     }
                     const reward = 1 + idx;
-                    const isNew = !state.islandsClaimed.includes(idx);
-                    if (isNew) {
-                        state.islandsClaimed.push(idx);
-                        state.islandsClaimed.sort( (a, b) => a - b);
+                    if (state.online && session?.token && isOnlineConfigured()) {
+                        const saved = await saveNow();
+                        if (!saved) {
+                            showToast('Could not sync your island progress. Try again.');
+                            return;
+                        }
+                        try {
+                            await networkHeartbeat(true);
+                            const result = await postBackend('collectTrophy', {
+                                token: session.token,
+                                island: idx
+                            }, true);
+                            if (!result?.ok)
+                                throw new Error(result?.error || 'The server could not confirm this trophy.');
+                            state.trophies = Math.max(0, Number(result.trophies) || 0);
+                            if (!state.islandsClaimed.includes(idx)) {
+                                state.islandsClaimed.push(idx);
+                                state.islandsClaimed.sort( (a, b) => a - b);
+                            }
+                        } catch (error) {
+                            showToast(error.message || 'Trophy collection failed.');
+                            return;
+                        }
+                    } else {
+                        if (localTrophyTripNeedsIsland) {
+                            showToast('Reach another island after returning to Island 1 before collecting again.');
+                            return;
+                        }
                         state.trophies += reward;
-                        showToast(`Island ${idx + 1} trophy · +${reward} trophies! Returning to Island 1.`);
-                        floatText(`+${reward} TROPHIES`, player.position.x, player.position.y + 3, player.position.z, '#ffe08a');
-                        playClick(820);
-                    } else
-                        showToast('Trophy already collected. Returning to Island 1.');
-                    resetToIslandOne('Trophy trip complete · back to Island 1.');
+                        if (!state.islandsClaimed.includes(idx)) {
+                            state.islandsClaimed.push(idx);
+                            state.islandsClaimed.sort( (a, b) => a - b);
+                        }
+                        localTrophyTripNeedsIsland = true;
+                        writeLocalProfile();
+                    }
+                    showToast(`Island ${idx + 1} trophy · +${reward.toLocaleString()} trophies! You can earn this again after another island trip.`);
+                    floatText(`+${reward} TROPHIES`, player.position.x, player.position.y + 3, player.position.z, '#ffe08a');
+                    playClick(820);
+                    await resetToIslandOne('Trophy collected · back to Island 1.');
                     renderShop();
                     updateHud();
                     return;
@@ -3112,6 +3247,7 @@
             let isFlying = false;
             function activateKey(keyObj) {
                 keyObj.pressedAt = performance.now();
+                pressedKeys.set(keyObj, true);
                 const gained = addProgress(1, 'key');
                 playClick(470 + Math.random() * 140);
                 floatText(`+${formatAmount(gained)} SPEED / XP`, player.position.x + (Math.random() - .5) * .8, player.position.y + 2.4, player.position.z - .3, '#fff3a6');
@@ -3127,9 +3263,7 @@
                 if (grounded) {
                     // The 21x21 grid uses 2-unit spacing. A 1.0-unit half-width covers the
                     // tiny seams between keycaps while selecting only one nearest key per step.
-                    for (const k of keyObjects) {
-                        if (k.island !== currentIsland)
-                            continue;
+                    for (const k of (keyObjectsByIsland.get(currentIsland) || [])) {
                         const dx = player.position.x - k.worldX
                           , dz = player.position.z - k.worldZ;
                         if (Math.abs(dx) > 1.02 || Math.abs(dz) > 1.02)
@@ -3141,9 +3275,7 @@
                         }
                     }
                 }
-                for (const k of keyObjects) {
-                    if (k.island !== currentIsland)
-                        continue;
+                for (const k of (keyObjectsByIsland.get(currentIsland) || [])) {
                     const touching = k === nearest;
                     if (touching && !k.occupied)
                         activateKey(k);
@@ -3189,13 +3321,17 @@
                     player.position.y = landingFloor + .05;
                     playerVelocity.y = 0;
                     const reachedDifferentIsland = landingIsland !== currentIsland;
-                    if (reachedDifferentIsland) {
-                        flightArcActive = false;
-                        isFlying = false;
+                    const landedFromFlight = flightArcActive;
+                    flightArcActive = false;
+                    isFlying = false;
+                    if (reachedDifferentIsland)
                         recordIslandReached(landingIsland);
-                    } else {
-                        flightArcActive = false;
-                        isFlying = false;
+                    else if (landedFromFlight) {
+                        flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
+                        flightCharges = flightMaxCharges;
+                        lastFlapAt = 0;
+                        updateHud();
+                        showToast('Landed · flight energy recharged!');
                     }
                 }
                 if (player.position.y < -22)
@@ -3207,7 +3343,7 @@
                 isFlying = flightArcActive && !groundedNow;
                 if (running || isFlying)
                     locomotionPhase += dt * (isFlying ? 14 : (sprint ? 13.5 : 9.5));
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY energy`;
                 animateAvatar(playerAvatar, locomotionPhase, running, isFlying, sprint);
                 if (wish.lengthSq() > .02) {
                     const targetRotation = Math.atan2(-playerVelocity.x, -playerVelocity.z);
@@ -3226,8 +3362,8 @@
                     }
                 }
                 const treadmillWorld = treadmillGroup.getWorldPosition(new THREE.Vector3());
-                const onTreadmill = distance2D(player.position, treadmillWorld) < 4.4 && groundedNow;
-                if (onTreadmill && running && state.rebirths >= 1 && state.treadmillTier > 0 && performance.now() - lastTreadmillAwardAt > 1000) {
+                const onTreadmill = Math.abs(player.position.x - treadmillWorld.x) < 4.2 && Math.abs(player.position.z - treadmillWorld.z) < 2.05 && groundedNow;
+                if (onTreadmill && state.rebirths >= 1 && state.treadmillTier > 0 && performance.now() - lastTreadmillAwardAt > 1000) {
                     lastTreadmillAwardAt = performance.now();
                     const tier = treadmillData.find(t => t.tier === state.treadmillTier);
                     const gained = addProgress(tier?.mult || 5, 'treadmill');
@@ -3244,9 +3380,7 @@
             function updateKeyAnimations() {
                 const now = performance.now();
                 const changedBatches = new Set();
-                for (const k of keyObjects) {
-                    if (!k.pressedAt)
-                        continue;
+                for (const k of pressedKeys.keys()) {
                     const t = (now - k.pressedAt) / 240;
                     const finished = t > 1.7;
                     const down = finished ? 0 : Math.max(0, 1 - t);
@@ -3261,8 +3395,10 @@
                         k.renderedY = y;
                         changedBatches.add(k.batch);
                     }
-                    if (finished)
+                    if (finished) {
                         k.pressedAt = 0;
+                        pressedKeys.delete(k);
+                    }
                 }
                 for (const batch of changedBatches)
                     batch.instanceMatrix.needsUpdate = true;
@@ -3331,11 +3467,11 @@
                     r.tag.style.display = p.z < 1 ? 'block' : 'none';
                 }
             }
-            async function networkHeartbeat() {
+            async function networkHeartbeat(force=false) {
                 if (!session?.token || !isOnlineConfigured() || !state.online)
                     return;
                 const now = Date.now();
-                if (now - lastHeartbeatAt < CONFIG.SEND_INTERVAL_MS)
+                if (!force && now - lastHeartbeatAt < CONFIG.SEND_INTERVAL_MS)
                     return;
                 lastHeartbeatAt = now;
                 try {
