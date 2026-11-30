@@ -705,22 +705,29 @@
             }
 
             #mobileFly {
-                bottom: 28px;
+                bottom: 24px;
                 background: linear-gradient(135deg,#6bdfffdd,#9a8bffdd);
                 color: #111932;
             }
 
+            #mobileJump {
+                bottom: 24px;
+                right: 110px;
+                background: linear-gradient(135deg,#9af0d3dd,#6bdfffdd);
+                color: #10283a;
+            }
+
             #mobileInteract {
-                bottom: 114px;
+                bottom: 108px;
                 background: linear-gradient(135deg,#ffd56add,#ff8fbdde);
                 color: #2c1c3a;
             }
 
             #mobileSprint {
-                bottom: 200px;
+                bottom: 108px;
                 width: 64px;
                 height: 64px;
-                right: 28px;
+                right: 110px;
                 font-size: 10px;
             }
 
@@ -1032,7 +1039,7 @@
             </div>
             <div class="small-row" style="margin-top:7px">
                 <span>Flight power</span>
-                <strong id="flightTimeText" class="blue-text">1 / 1 clicks</strong>
+                <strong id="flightTimeText" class="blue-text">12 / 12 charges</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
                 <span>Island</span>
@@ -1050,7 +1057,7 @@
                 <span class="keycap">W</span>
                 <span class="keycap">A</span>
                 <span class="keycap">S</span>
-                <span class="keycap">D</span> move · <span class="keycap">SPACE</span> wing boost · <span class="keycap">SHIFT</span> sprint · <span class="keycap">E</span> interact · <span class="keycap">ESC</span> menu
+                <span class="keycap">D</span> move · <span class="keycap">SPACE</span> fly · <span class="keycap">X</span> jump · <span class="keycap">SHIFT</span> sprint · <span class="keycap">E</span> interact · <span class="keycap">ESC</span> menu
             </div>
         </div>
         <div id="mobileControls" class="hidden" aria-label="Touch controls">
@@ -1059,9 +1066,8 @@
             </div>
             <button id="mobileSprint" class="mobile-action" type="button">RUN</button>
             <button id="mobileInteract" class="mobile-action" type="button">INTERACT</button>
-            <button id="mobileFly" class="mobile-action" type="button">
-                BOOST<br>ONE CLICK
-            </button>
+            <button id="mobileJump" class="mobile-action" type="button">JUMP</button>
+            <button id="mobileFly" class="mobile-action" type="button">FLY</button>
         </div>
         <div id="centerPrompt"></div>
         <div id="toast"></div>
@@ -1126,7 +1132,7 @@
             <div class="modal wide glass">
                 <div class="eyebrow">FLIGHT COLLECTION</div>
                 <h1>Wing shop 🪽</h1>
-                <p>Each new wing adds one flight-power click and a permanent XP multiplier bonus. Buy them in order; costs double each time.</p>
+                <p>Every new wing tier adds 2 FLY charges and a permanent XP multiplier bonus. You start with 12 charges. Buy wings in order; costs double each time.</p>
                 <div class="small-row" style="margin:5px 0 13px">
                     <span>Your trophies</span>
                     <strong id="shopTrophies" class="gold-text">0</strong>
@@ -1172,6 +1178,14 @@
                     <strong>Automatic follow</strong>
                 </div>
                 <div class="setting-row">
+                    <span>Mobile controls</span>
+                    <select id="mobileModeSelect">
+                        <option value="auto">Automatic</option>
+                        <option value="on">Always on</option>
+                        <option value="off">Off</option>
+                    </select>
+                </div>
+                <div class="setting-row">
                     <span>Account</span>
                     <strong id="settingsAccount">Local player</strong>
                 </div>
@@ -1190,7 +1204,7 @@
                     <button class="primary" id="verifyEmailBtn">VERIFY EMAIL</button>
                 </div>
                 <div id="emailStatus" class="notice">Email is optional. Online accounts can verify it by receiving a code.</div>
-                <div class="notice">The camera automatically follows your character. Touch controls appear on phones and tablets. Never reuse an important password for this game.</div>
+                <div class="notice">The camera automatically follows your character. Mobile controls detect touch devices automatically; you can force them on or off here. Mobile controls include move, jump, fly, run and interact. The game owner receives a report if the server detects incorrect progression calculations. If the owner email is unavailable, a verified player email may be used as a fallback. Never reuse an important password for this game.</div>
                 <div class="row-buttons">
                     <button class="secondary" id="signOutBtn">SIGN OUT</button>
                     <button class="primary" id="settingsDone">DONE</button>
@@ -1256,11 +1270,11 @@
             let quality = 'high';
             let isPaused = true;
             let mobileSprintHeld = false;
-            let flightCharges = 1;
-            let flightMaxCharges = 1;
+            let mobileMode = ['auto', 'on', 'off'].includes(localStorage.getItem('keybound_mobile_mode_v1')) ? localStorage.getItem('keybound_mobile_mode_v1') : 'auto';
+            let flightCharges = 12;
+            let flightMaxCharges = 12;
             let flightArcActive = false;
             let flightBoostFlash = 0;
-            let flightOriginIsland = 0;
             let currentIsland = 0;
             let locomotionPhase = 0;
             let lastGroundedAt = 0;
@@ -1271,10 +1285,20 @@
             let lastNetworkAt = 0;
             let lastRoomPollAt = 0;
             let lastHeartbeatAt = 0;
-            let lastFlightAwardAt = 0;
             let lastTreadmillAwardAt = 0;
             let frameCount = 0;
             const keysDown = new Set();
+            const FLAP_BASE_IMPULSE = 4.4;
+            const FLAP_WING_IMPULSE = 0.05;
+            const FLAP_VERTICAL_CAP = 4.8;
+            const FLIGHT_GRAVITY = 9.8;
+            const FLAP_COOLDOWN_MS = 380;
+            const BASE_FLY_CHARGES = 10;
+            const FLY_CHARGES_PER_WING_POWER = 2;
+            function maxFlyChargesForWing(power) {
+                return BASE_FLY_CHARGES + Math.max(1, Math.floor(Number(power) || 1)) * FLY_CHARGES_PER_WING_POWER;
+            }
+            let lastFlapAt = 0;
             const remotes = new Map();
             const remoteTargets = new Map();
             const pressedKeys = new Map();
@@ -1999,7 +2023,7 @@
                 );
                 activeOverlay = id;
                 isPaused = true;
-                $('mobileControls').classList.add('hidden');
+                updateMobileControlsVisibility();
             }
             function showHome() {
                 Object.values({
@@ -2014,7 +2038,7 @@
                 ui.home.classList.remove('hidden');
                 activeOverlay = 'home';
                 isPaused = true;
-                $('mobileControls').classList.add('hidden');
+                updateMobileControlsVisibility();
             }
             function closeOverlays() {
                 Object.values({
@@ -2027,8 +2051,7 @@
                 }).forEach(el => el.classList.add('hidden'));
                 activeOverlay = '';
                 isPaused = false;
-                if (matchMedia('(pointer:coarse)').matches || innerWidth < 760)
-                    $('mobileControls').classList.remove('hidden');
+                updateMobileControlsVisibility();
             }
 
             // ---------- Progression ----------
@@ -2040,14 +2063,178 @@
                 return Math.max(1, Math.floor(Number(state.rebirths) || 0)) + wingXpBonus();
             }
             function levelIntegrityCheck() {
-                const canonical = Math.max(1, Math.floor(Number(state.rebirths) || 0)) + wingXpBonus();
+                const canonical = multiplier();
                 return Number.isFinite(canonical) && canonical >= 1 ? canonical : 1;
+            }
+            function expectedSpeedFromProgress(level, xp) {
+                let total = Math.max(0, Number(xp) || 0);
+                for (let lv = 1; lv < Math.max(1, Math.floor(Number(level) || 1)); lv++)
+                    total += xpRequiredForLevel(lv);
+                return total;
+            }
+            function calculationIssues(snapshot) {
+                const p = snapshot || {}
+                  , issues = [];
+                const numericFields = [['Speed', 'speed', 0, false], ['Level', 'level', 1, true], ['Experience remainder', 'xp', 0, false], ['Lifetime XP', 'totalXp', 0, false], ['Rebirth count', 'rebirths', 0, true], ['Wing index', 'wingIndex', 0, true], ['Wing power', 'wingPower', 1, true], ['XP multiplier', 'xpMultiplier', 1, false], ['Remaining FLY charges', 'flyCharges', 0, true], ['Maximum FLY charges', 'flyMaxCharges', 0, true]];
+                for (const [label,key,min,integer] of numericFields) {
+                    if (p[key] === undefined || p[key] === null || p[key] === '')
+                        continue;
+                    const n = Number(p[key]);
+                    if (!Number.isFinite(n))
+                        issues.push({
+                            field: label,
+                            actual: String(p[key]),
+                            expected: `a finite number at least ${min}`,
+                            reason: `${label} must be a valid numeric value.`
+                        });
+                    else if (n < min)
+                        issues.push({
+                            field: label,
+                            actual: n,
+                            expected: `at least ${min}`,
+                            reason: `${label} cannot be below its minimum.`
+                        });
+                    else if (integer && !Number.isInteger(n))
+                        issues.push({
+                            field: label,
+                            actual: n,
+                            expected: Math.floor(n),
+                            reason: `${label} must be a whole number.`
+                        });
+                }
+                if (issues.length)
+                    return issues;
+                const speed = Math.max(0, Number(p.speed) || 0)
+                  , expected = progressFromSpeed(speed);
+                const actualLevel = Math.max(1, Math.floor(Number(p.level) || 1))
+                  , actualXp = Math.max(0, Number(p.xp) || 0);
+                if (actualLevel !== expected.level)
+                    issues.push({
+                        field: 'Level',
+                        actual: actualLevel,
+                        expected: expected.level,
+                        reason: 'Level is derived from current-run Speed.'
+                    });
+                if (Math.abs(actualXp - expected.xp) > .03)
+                    issues.push({
+                        field: 'Experience remainder',
+                        actual: Number(actualXp.toFixed(2)),
+                        expected: Number(expected.xp.toFixed(2)),
+                        reason: 'XP remainder is the amount left after subtracting each completed level requirement from Speed.'
+                    });
+                const wingIndex = Math.max(0, Math.floor(Number(p.wingIndex) || 0))
+                  , expectedWingPower = wingIndex + 1;
+                if (p.wingPower !== undefined && Number(p.wingPower) !== expectedWingPower)
+                    issues.push({
+                        field: 'Wing power',
+                        actual: Number(p.wingPower),
+                        expected: expectedWingPower,
+                        reason: 'Wing power must equal owned wing tier plus one.'
+                    });
+                const expectedFlyMax = maxFlyChargesForWing(expectedWingPower);
+                if (p.flyMaxCharges !== undefined && Number(p.flyMaxCharges) !== expectedFlyMax)
+                    issues.push({
+                        field: 'Maximum FLY charges',
+                        actual: Number(p.flyMaxCharges),
+                        expected: expectedFlyMax,
+                        reason: 'Maximum FLY charges are 10 plus 2 for each wing-power level.'
+                    });
+                if (p.flyCharges !== undefined && (Number(p.flyCharges) < 0 || Number(p.flyCharges) > expectedFlyMax))
+                    issues.push({
+                        field: 'Remaining FLY charges',
+                        actual: Number(p.flyCharges),
+                        expected: `0 through ${expectedFlyMax}`,
+                        reason: 'Remaining FLY charges must be between zero and the current wing capacity.'
+                    });
+                const expectedMulti = Math.max(1, Math.floor(Number(p.rebirths) || 0)) + (wingData[wingIndex]?.xpBonus || 0);
+                if (p.xpMultiplier !== undefined && Math.abs(Number(p.xpMultiplier) - expectedMulti) > .001)
+                    issues.push({
+                        field: 'XP multiplier',
+                        actual: Number(p.xpMultiplier),
+                        expected: Number(expectedMulti.toFixed(2)),
+                        reason: 'Multiplier is rebirth count plus the equipped wing bonus.'
+                    });
+                const reconstructed = expectedSpeedFromProgress(actualLevel, actualXp);
+                if (Math.abs(reconstructed - speed) > .03)
+                    issues.push({
+                        field: 'Speed total',
+                        actual: Number(speed.toFixed(2)),
+                        expected: Number(reconstructed.toFixed(2)),
+                        reason: 'Speed must equal completed level costs plus current-level XP.'
+                    });
+                if (Number(p.totalXp || 0) + .0001 < speed)
+                    issues.push({
+                        field: 'Lifetime XP',
+                        actual: Number(p.totalXp || 0),
+                        expected: `at least ${Number(speed.toFixed(2))}`,
+                        reason: 'Lifetime XP cannot be less than the XP earned in the current rebirth run.'
+                    });
+                if (wingIndex >= wingData.length)
+                    issues.push({
+                        field: 'Wing index',
+                        actual: wingIndex,
+                        expected: `0 through ${wingData.length - 1}`,
+                        reason: 'Wing index must refer to an existing wing in the shop.'
+                    });
+                return issues;
+            }
+            let lastCalculationIssueKey = '';
+            let lastCalculationReportAt = -Infinity;
+            function auditLiveCalculations(source='gameplay') {
+                const issues = calculationIssues({
+                    level: state.level,
+                    xp: state.xp,
+                    speed: state.speed,
+                    totalXp: state.totalXp,
+                    rebirths: state.rebirths,
+                    wingIndex: state.wingIndex,
+                    wingPower: state.wingPower,
+                    xpMultiplier: multiplier(),
+                    flyCharges: flightCharges,
+                    flyMaxCharges: flightMaxCharges
+                });
+                if (!issues.length) {
+                    lastCalculationIssueKey = '';
+                    return true;
+                }
+                const first = issues[0];
+                const signature = JSON.stringify(issues);
+                if (signature !== lastCalculationIssueKey) {
+                    lastCalculationIssueKey = signature;
+                    showToast(`Calculation mismatch: ${first.field} is ${first.actual}; expected ${first.expected}.`);
+                    console.error('KEYBOUND CALCULATION MISMATCH', source, issues);
+                }
+                if (session?.token && isOnlineConfigured() && performance.now() - lastCalculationReportAt > 60000) {
+                    lastCalculationReportAt = performance.now();
+                    postBackend('auditCalculation', {
+                        token: session.token,
+                        source,
+                        snapshot: {
+                            level: state.level,
+                            xp: state.xp,
+                            totalXp: state.totalXp,
+                            speed: state.speed,
+                            rebirths: state.rebirths,
+                            wingIndex: state.wingIndex,
+                            wingPower: state.wingPower,
+                            xpMultiplier: multiplier(),
+                            flyCharges: flightCharges,
+                            flyMaxCharges: flightMaxCharges
+                        }
+                    }, true).then(r => {
+                        if (r?.ok && r.issues?.length) {
+                            showToast(r.emailStatus || (r.emailed ? 'Calculation mismatch email sent.' : 'Calculation mismatch recorded in Activity.'));
+                        }
+                    }
+                    ).catch(e => console.warn('Calculation audit report failed:', e));
+                }
+                return false;
             }
             function formatAmount(value) {
                 return Number.isInteger(value) ? String(value) : Number(value).toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
             }
             function addProgress(baseAmount, reason='key') {
-                const gained = Math.max(.01, Math.round(Number(baseAmount || 1) * levelIntegrityCheck() * 100) / 100);
+                const gained = Math.max(.01, Math.round(Number(baseAmount || 1) * multiplier() * 100) / 100);
                 state.xp += gained;
                 state.totalXp = (state.totalXp || 0) + gained;
                 state.speed += gained;
@@ -2062,6 +2249,7 @@
                     playClick(760);
                 }
                 updateHud();
+                auditLiveCalculations(reason);
                 if (reason === 'key' || reason === 'flight' || reason === 'treadmill')
                     maybeSave();
                 return gained;
@@ -2098,9 +2286,10 @@
                     state.wingPower = Math.max(1, state.wingIndex + 1);
                     state.checkpoint = 0;
                     currentIsland = 0;
-                    flightMaxCharges = state.wingPower;
+                    flightMaxCharges = maxFlyChargesForWing(state.wingPower);
                     flightCharges = flightMaxCharges;
                     flightArcActive = false;
+                    lastFlapAt = 0;
                     player.position.copy(checkpointSpawn(0));
                     playerVelocity.set(0, 0, 0);
                     showToast(`REBIRTH ${state.rebirths}! Multiplier x${multiplier().toFixed(2)}`);
@@ -2124,7 +2313,7 @@
                 $('xpFill').style.width = `${THREE.MathUtils.clamp(state.xp / need, 0, 1) * 100}%`;
                 $('multiText').textContent = `x${multiplier().toFixed(2).replace(/\.00$/, '')}`;
                 $('wingPowerText').textContent = state.wingPower;
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} clicks`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
                 $('islandText').textContent = islandNames[currentIsland] || 'Keyboard Cove';
                 $('rebirthNavLabel').textContent = `Need level ${requiredRebirthLevel()}`;
                 $('treadmillNavLabel').textContent = state.rebirths >= 1 ? `Tier ${state.treadmillTier} · Train` : 'Locked · Rebirth 1';
@@ -2147,7 +2336,7 @@
                     const canBuy = next && state.trophies >= w.cost;
                     const card = document.createElement('div');
                     card.className = 'shop-card';
-                    card.innerHTML = `<h3>${['🪶', '🍬', '💎', '🔮', '🌟', '🌈', '✨'][i]} ${w.name}</h3><p>${w.desc}<br><b>Flight power +${i} click${i === 1 ? '' : 's'} · XP bonus +${Math.round(w.xpBonus * 100)}%</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost} 🏆` : 'LOCKED'}</button>`;
+                    card.innerHTML = `<h3>${['🪶', '🍬', '💎', '🔮', '🌟', '🌈', '✨'][i]} ${w.name}</h3><p>${w.desc}<br><b>FLY charges +${i * 2} · XP bonus +${Math.round(w.xpBonus * 100)}%</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost} 🏆` : 'LOCKED'}</button>`;
                     card.querySelector('button').addEventListener('click', () => buyWing(i));
                     root.appendChild(card);
                 }
@@ -2160,10 +2349,10 @@
                 state.trophies -= item.cost;
                 state.wingIndex = i;
                 state.wingPower = i + 1;
-                flightMaxCharges = state.wingPower;
-                flightCharges = Math.min(flightMaxCharges, flightCharges + 1);
+                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
+                flightCharges = Math.min(flightMaxCharges, flightCharges + FLY_CHARGES_PER_WING_POWER);
                 applyWingAppearance();
-                showToast(`${item.name} equipped · +1 flight click · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
+                showToast(`${item.name} equipped · +2 FLY charges · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
                 playClick(680);
                 renderShop();
                 updateHud();
@@ -2217,6 +2406,7 @@
                     rebirths: state.rebirths,
                     wingIndex: state.wingIndex,
                     wingPower: state.wingPower,
+                    xpMultiplier: multiplier(),
                     treadmillTier: state.treadmillTier,
                     islandsClaimed: state.islandsClaimed,
                     islandsReached: state.islandsReached,
@@ -2225,6 +2415,27 @@
                     y: safe.y,
                     z: safe.z
                 };
+            }
+            function mobileDeviceDetected() {
+                const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+                const uaMobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+                const touch = navigator.maxTouchPoints > 0 && (Math.min(innerWidth, innerHeight) < 1100);
+                return !!(coarse || uaMobile || touch);
+            }
+            function mobileControlsEnabled() {
+                return mobileMode === 'on' || (mobileMode === 'auto' && mobileDeviceDetected());
+            }
+            function updateMobileControlsVisibility() {
+                const inGame = !isPaused && activeOverlay === '';
+                $('mobileControls').classList.toggle('hidden', !(inGame && mobileControlsEnabled()));
+                if ($('mobileModeSelect'))
+                    $('mobileModeSelect').value = mobileMode;
+            }
+            function setMobileMode(value) {
+                mobileMode = ['auto', 'on', 'off'].includes(value) ? value : 'auto';
+                localStorage.setItem('keybound_mobile_mode_v1', mobileMode);
+                updateMobileControlsVisibility();
+                showToast(mobileMode === 'auto' ? 'Mobile controls: automatic detection' : mobileMode === 'on' ? 'Mobile controls forced on' : 'Mobile controls turned off');
             }
             function writeLocalProfile() {
                 const profiles = localProfiles();
@@ -2282,11 +2493,11 @@
                     state.islandsReached.unshift(0);
                 state.islandsReached.sort( (a, b) => a - b);
                 currentIsland = 0;
-                flightMaxCharges = state.wingPower;
+                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
                 flightCharges = flightMaxCharges;
                 flightArcActive = false;
                 flightBoostFlash = 0;
-                flightOriginIsland = 0;
+                lastFlapAt = 0;
                 state.pos.copy(checkpointSpawn(0));
                 player.position.copy(state.pos);
                 playerVelocity.set(0, 0, 0);
@@ -2615,14 +2826,15 @@
                 ui.left.classList.remove('hidden');
                 ui.right.classList.remove('hidden');
                 ui.bottom.classList.remove('hidden');
-                if (matchMedia('(pointer:coarse)').matches || innerWidth < 760)
-                    $('mobileControls').classList.remove('hidden');
                 isPaused = false;
+                activeOverlay = '';
+                updateMobileControlsVisibility();
                 updateHud();
                 renderShop();
                 renderTreadmills();
             }
             function refreshSettings() {
+                $('mobileModeSelect').value = mobileMode;
                 $('emailInput').value = state.email || '';
                 $('emailStatus').textContent = state.emailVerified ? `Verified: ${state.email}` : (state.email ? 'Email saved but not verified.' : 'Email is optional. Online accounts can verify it by receiving a code.');
                 $('emailCodeField').classList.toggle('hidden', !state.emailCodePending || state.emailVerified);
@@ -2638,29 +2850,40 @@
             function startFlight() {
                 if (isPaused)
                     return false;
+                const now = performance.now();
+                if (now - lastFlapAt < FLAP_COOLDOWN_MS)
+                    return false;
                 if (flightCharges <= 0) {
-                    showToast('Flight power is empty. Keep moving toward the next island!');
+                    showToast('No FLY charges left. Keep steering toward the next island!');
                     return false;
                 }
-                const standingIsland = islandAt(player.position.x, player.position.z);
-                if (!flightArcActive && standingIsland < 0) {
-                    showToast('Stand on an island before using a wing boost.');
-                    return false;
-                }
-                if (!flightArcActive)
-                    flightOriginIsland = standingIsland >= 0 ? standingIsland : currentIsland;
+                // FLY can be activated from the ground or while already airborne.
                 flightArcActive = true;
                 flightCharges--;
-                flightBoostFlash = .72;
-                // Every click is a fresh upward impulse. Gravity takes over immediately;
-                // holding the key cannot repeat because keydown repeat events are ignored.
-                playerVelocity.y = Math.max(0, playerVelocity.y) + (13 + state.wingPower * .7);
+                flightBoostFlash = .48;
+                lastFlapAt = now;
+                const impulse = FLAP_BASE_IMPULSE + Math.min(.60, Math.max(0, state.wingPower - 1) * FLAP_WING_IMPULSE);
+                // Each FLY tap gives a small mid-air boost. Repeated taps extend flight, with a velocity cap to prevent rocket-like stacking.
+                playerVelocity.y = Math.min(FLAP_VERTICAL_CAP, Math.max(-.8, playerVelocity.y) + impulse);
                 isFlying = true;
                 const gain = addProgress(1, 'flight');
-                floatText(`+${formatAmount(gain)} SPEED / XP`, player.position.x, player.position.y + 3.2, player.position.z, '#91eaff');
+                floatText(`FLY +${formatAmount(gain)} XP`, player.position.x, player.position.y + 2.5, player.position.z, '#91eaff');
                 playClick(720);
                 updateHud();
-                showToast(`Wing boost · ${flightCharges}/${flightMaxCharges} clicks left`);
+                showToast(`FLY · ${flightCharges}/${flightMaxCharges} charges left`);
+                return true;
+            }
+            function jump() {
+                if (isPaused)
+                    return false;
+                const floor = floorAt(player.position.x, player.position.z);
+                const grounded = floor !== null && player.position.y <= floor + .16 && playerVelocity.y <= 0;
+                if (!grounded) {
+                    showToast('You can jump again after landing. Use FLY while airborne.');
+                    return false;
+                }
+                playerVelocity.y = 5.8;
+                playClick(390);
                 return true;
             }
             function requestPointerLock() {/* Camera is automatic; pointer lock is intentionally disabled. */
@@ -2684,6 +2907,11 @@
                 if (e.code === 'Space') {
                     if (!e.repeat)
                         startFlight();
+                    return;
+                }
+                if (e.code === 'KeyX') {
+                    if (!e.repeat)
+                        jump();
                     return;
                 }
                 keysDown.add(e.code);
@@ -2753,6 +2981,11 @@
                     startFlight();
                 }
                 );
+                $('mobileJump').addEventListener('pointerdown', e => {
+                    e.preventDefault();
+                    jump();
+                }
+                );
                 $('mobileInteract').addEventListener('pointerdown', e => {
                     e.preventDefault();
                     interact();
@@ -2812,8 +3045,8 @@
                 flightArcActive = false;
                 isFlying = false;
                 flightBoostFlash = 0;
-                flightOriginIsland = 0;
-                flightMaxCharges = state.wingPower;
+                lastFlapAt = 0;
+                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
                 flightCharges = flightMaxCharges;
                 saveNow();
                 updateHud();
@@ -2833,9 +3066,9 @@
                     floatText(`ISLAND ${index + 1} REACHED`, player.position.x, player.position.y + 4, player.position.z, '#a7f5db');
                     saveNow();
                 }
-                flightMaxCharges = state.wingPower;
+                flightMaxCharges = maxFlyChargesForWing(state.wingPower);
                 flightCharges = flightMaxCharges;
-                flightOriginIsland = index;
+                lastFlapAt = 0;
                 updateHud();
             }
             function interact() {
@@ -2931,7 +3164,8 @@
                     wish.normalize();
                 const baseSpeed = 6 + Math.min(22, Math.sqrt(Math.max(0, state.speed)) * 1.15);
                 const moveSpeed = baseSpeed + (sprint ? 4 : 0);
-                const effectiveSpeed = moveSpeed * (flightArcActive ? 1.25 + .35 * state.wingPower : 1);
+                const airSpeedMultiplier = 1.30 + Math.min(.18, Math.max(0, state.wingPower - 1) * .03);
+                const effectiveSpeed = flightArcActive ? Math.min(20, moveSpeed * airSpeedMultiplier) : moveSpeed;
                 const horizontal = new THREE.Vector3(playerVelocity.x,0,playerVelocity.z);
                 const accel = wish.lengthSq() > 0 ? 16 : 9;
                 horizontal.lerp(wish.multiplyScalar(effectiveSpeed), 1 - Math.exp(-accel * dt));
@@ -2945,7 +3179,7 @@
                     lastGroundedAt = performance.now();
                 }
                 if (flightArcActive)
-                    playerVelocity.y -= 3.6 * dt;
+                    playerVelocity.y -= FLIGHT_GRAVITY * dt;
                 else if (!onGround)
                     playerVelocity.y -= 18 * dt;
                 player.position.addScaledVector(playerVelocity, dt);
@@ -2973,7 +3207,7 @@
                 isFlying = flightArcActive && !groundedNow;
                 if (running || isFlying)
                     locomotionPhase += dt * (isFlying ? 14 : (sprint ? 13.5 : 9.5));
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} clicks`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
                 animateAvatar(playerAvatar, locomotionPhase, running, isFlying, sprint);
                 if (wish.lengthSq() > .02) {
                     const targetRotation = Math.atan2(-playerVelocity.x, -playerVelocity.z);
@@ -3270,6 +3504,7 @@
             }
             );
             $('soundSelect').addEventListener('change', e => soundOn = e.target.value === 'on');
+            $('mobileModeSelect').addEventListener('change', e => setMobileMode(e.target.value));
             $('saveEmailBtn').addEventListener('click', saveEmail);
             $('verifyEmailBtn').addEventListener('click', verifyEmail);
             $('signOutBtn').addEventListener('click', async () => {
@@ -3337,13 +3572,10 @@
                 camera.aspect = innerWidth / innerHeight;
                 camera.updateProjectionMatrix();
                 renderer.setSize(innerWidth, innerHeight);
-                if (matchMedia('(pointer:coarse)').matches || innerWidth < 760) {
-                    if (!isPaused)
-                        $('mobileControls').classList.remove('hidden');
-                } else
-                    $('mobileControls').classList.add('hidden');
+                updateMobileControlsVisibility();
             }
             );
+            window.addEventListener('orientationchange', () => setTimeout(updateMobileControlsVisibility, 120));
             window.addEventListener('beforeunload', () => {
                 writeLocalProfile();
                 if (session?.token && isOnlineConfigured())
@@ -3377,8 +3609,7 @@
                 renderShop();
                 renderTreadmills();
                 updateHud();
-                if (matchMedia('(pointer:coarse)').matches || innerWidth < 760)
-                    $('mobileControls').classList.remove('hidden');
+                updateMobileControlsVisibility();
                 setTimeout( () => {
                     $('loading').style.opacity = '0';
                     setTimeout( () => $('loading').remove(), 420);
