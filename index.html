@@ -770,6 +770,12 @@
                 font-size: 10px;
             }
 
+            #mobileGiveUp {
+                bottom: 198px;
+                background: linear-gradient(135deg,#ff8f8fdd,#d94b75dd);
+                color: #fff;
+            }
+
             #mobileControls .mobile-action:active {
                 transform: scale(.94)
             }
@@ -1073,7 +1079,7 @@
                 <strong id="multiText" class="pink-text">x1</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
-                <span>Wing tier</span>
+                <span>Fly Power (Level)</span>
                 <strong id="wingPowerText" class="blue-text">1</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
@@ -1107,6 +1113,7 @@
             <button id="mobileInteract" class="mobile-action" type="button">INTERACT</button>
             <button id="mobileJump" class="mobile-action" type="button">JUMP</button>
             <button id="mobileFly" class="mobile-action" type="button">FLY</button>
+            <button id="mobileGiveUp" class="mobile-action hidden" type="button">GIVE UP</button>
         </div>
         <div id="centerPrompt"></div>
         <div id="toast"></div>
@@ -1185,8 +1192,8 @@
         <div id="treadmillOverlay" class="overlay hidden">
             <div class="modal wide glass">
                 <div class="eyebrow">TRAINING FLOOR</div>
-                <h1>Treadmill upgrades 🏃</h1>
-                <p>Treadmills unlock at Rebirth 1. Stand on the treadmill to earn XP every second, even while standing still. Higher tiers provide more XP per second.</p>
+                <h1>Treadmill progression 🏃</h1>
+                <p>Treadmills are a progression requirement, not a purchase. Your treadmill upgrades automatically when you reach each rebirth milestone. Return to Island 1 by collecting a trophy or dying, then stand still on the treadmill to earn XP every second.</p>
                 <div id="treadmillCards" class="shop-grid"></div>
                 <div class="row-buttons">
                     <button class="secondary" data-close="treadmillOverlay">CLOSE</button>
@@ -1415,15 +1422,13 @@
                 desc: 'Your first pair. Light and reliable.',
                 emoji: '🪶',
                 cost: 0,
-                lift: 1.0,
                 xpBonus: 0,
                 color: 0xffb8d6
             }, {
                 name: 'Cotton Candy',
-                desc: 'A soft boost with a sweet pink glow.',
+                desc: 'A sweet pink glow with a small XP bonus.',
                 emoji: '🍬',
                 cost: 1,
-                lift: 1.25,
                 xpBonus: .15,
                 color: 0xff78bf
             }, {
@@ -1431,31 +1436,27 @@
                 desc: 'Clear blue feathers with a stronger XP bonus.',
                 emoji: '💎',
                 cost: 2,
-                lift: 1.55,
                 xpBonus: .30,
                 color: 0x72dfff
             }, {
                 name: 'Amethyst Glide',
-                desc: 'Violet wings made for long journeys.',
+                desc: 'Violet wings with a stronger XP bonus.',
                 emoji: '🔮',
                 cost: 4,
-                lift: 1.9,
                 xpBonus: .45,
                 color: 0xa78bfa
             }, {
                 name: 'Golden Comet',
-                desc: 'A bright golden flight upgrade.',
+                desc: 'Bright golden feathers with an XP bonus.',
                 emoji: '🌟',
                 cost: 8,
-                lift: 2.35,
                 xpBonus: .60,
                 color: 0xffd36a
             }, {
                 name: 'Aurora Wings',
-                desc: 'Northern-light colours and a stronger boost.',
+                desc: 'Northern-light colours with an XP bonus.',
                 emoji: '🌈',
                 cost: 16,
-                lift: 2.9,
                 xpBonus: .75,
                 color: 0x79efc5
             }, {
@@ -1463,7 +1464,6 @@
                 desc: 'A rare set filled with star-like energy.',
                 emoji: '✨',
                 cost: 32,
-                lift: 3.6,
                 xpBonus: .90,
                 color: 0xffffff
             }, {
@@ -1471,7 +1471,6 @@
                 desc: 'Dark crystal wings with a vivid edge.',
                 emoji: '🔷',
                 cost: 64,
-                lift: 4.2,
                 xpBonus: 1.05,
                 color: 0x6b72ff
             }, {
@@ -1479,15 +1478,13 @@
                 desc: 'A radiant burst of celestial energy.',
                 emoji: '☄️',
                 cost: 128,
-                lift: 4.9,
                 xpBonus: 1.20,
                 color: 0xff9f6e
             }, {
                 name: 'Storm Dragon',
-                desc: 'Storm-blue wings with powerful lift.',
+                desc: 'Storm-blue wings with a powerful XP bonus.',
                 emoji: '🐉',
                 cost: 256,
-                lift: 5.7,
                 xpBonus: 1.35,
                 color: 0x4c9bba
             }, {
@@ -1495,7 +1492,6 @@
                 desc: 'Fiery wings that glow like sunrise.',
                 emoji: '🔥',
                 cost: 512,
-                lift: 6.6,
                 xpBonus: 1.50,
                 color: 0xff7047
             }, {
@@ -1503,7 +1499,6 @@
                 desc: 'Silver moonlight feathers.',
                 emoji: '🌙',
                 cost: 1024,
-                lift: 7.6,
                 xpBonus: 1.65,
                 color: 0xc5d2ff
             }, {
@@ -1511,7 +1506,6 @@
                 desc: 'A mysterious violet-black aura.',
                 emoji: '🌌',
                 cost: 2048,
-                lift: 8.8,
                 xpBonus: 1.80,
                 color: 0x7540ad
             }, {
@@ -1519,7 +1513,6 @@
                 desc: 'A brilliant ring of endless light.',
                 emoji: '💫',
                 cost: 4096,
-                lift: 10.1,
                 xpBonus: 1.95,
                 color: 0x7fffe1
             }, {
@@ -1527,7 +1520,6 @@
                 desc: 'The ultimate wings of the known sky.',
                 emoji: '👑',
                 cost: 8192,
-                lift: 11.6,
                 xpBonus: 2.10,
                 color: 0xffe6a6
             }];
@@ -1572,6 +1564,14 @@
                 mult: 40,
                 name: 'Starlight Treadmill'
             }];
+            function treadmillTierForRebirths(rebirths) {
+                let tier = 0;
+                for (const t of treadmillData) {
+                    if (Number(rebirths) >= t.rebirth)
+                        tier = t.tier;
+                }
+                return tier;
+            }
             const islandNames = ['Keyboard Cove', 'Candy Keyway', 'Chocolate Circuit', 'Marshmallow Heights', 'Soda Skyway'];
             const TOTAL_ISLANDS = 105;
             // Five original islands plus 100 new islands.
@@ -1784,7 +1784,7 @@
                 beacon.add(orb);
                 // Islands are safe zones. The trophy pedestal is optional and never blocks progression.
                 const trophyPad = new THREE.Group();
-                trophyPad.position.set(0, .55, -15.5);
+                trophyPad.position.set(15.8, .55, 0);
                 group.add(trophyPad);
                 addBox(trophyPad, 3.5, .34, 3.5, new THREE.MeshStandardMaterial({
                     color: 0xffce69,
@@ -1858,11 +1858,11 @@
             }
             let islandZ = 0;
             for (let i = 0; i < TOTAL_ISLANDS; i++) {
-                // Every edge-to-edge gap is 1.5x the previous v6 layout; later gaps still grow progressively.
+                // v8 doubles every v7 edge-to-edge gap; the gap also continues growing by island index.
                 const islandX = Math.sin(i * 0.43) * 7;
                 addIsland(i, islandX, islandZ);
                 if (i < TOTAL_ISLANDS - 1) {
-                    const edgeGap = (8 + i * 0.5) * 1.5;
+                    const edgeGap = (8 + i * 0.5) * 3;
                     islandZ -= 42 + edgeGap;
                 }
             }
@@ -2235,7 +2235,7 @@
             function calculationIssues(snapshot) {
                 const p = snapshot || {}
                   , issues = [];
-                const numericFields = [['Speed', 'speed', 0, false], ['Level', 'level', 1, true], ['Experience remainder', 'xp', 0, false], ['Lifetime XP', 'totalXp', 0, false], ['Rebirth count', 'rebirths', 0, true], ['Wing index', 'wingIndex', 0, true], ['Wing power', 'wingPower', 1, true], ['XP multiplier', 'xpMultiplier', 1, false], ['Remaining FLY charges', 'flyCharges', 0, true], ['Maximum FLY charges', 'flyMaxCharges', 0, true]];
+                const numericFields = [['Speed', 'speed', 0, false], ['Level', 'level', 1, true], ['Experience remainder', 'xp', 0, false], ['Lifetime XP', 'totalXp', 0, false], ['Rebirth count', 'rebirths', 0, true], ['Wing index', 'wingIndex', 0, true], ['Wing power', 'wingPower', 1, true], ['XP multiplier', 'xpMultiplier', 1, false], ['Remaining FLY charges', 'flyCharges', 0, true], ['Maximum FLY charges', 'flyMaxCharges', 0, true], ['Treadmill tier', 'treadmillTier', 0, true]];
                 for (const [label,key,min,integer] of numericFields) {
                     if (p[key] === undefined || p[key] === null || p[key] === '')
                         continue;
@@ -2306,6 +2306,14 @@
                         expected: `0 through ${expectedFlyMax}`,
                         reason: 'Remaining FLY charges must be between zero and the current wing capacity.'
                     });
+                const expectedTreadmillTier = treadmillTierForRebirths(Number(p.rebirths) || 0);
+                if (p.treadmillTier !== undefined && Number(p.treadmillTier) !== expectedTreadmillTier)
+                    issues.push({
+                        field: 'Treadmill tier',
+                        actual: Number(p.treadmillTier),
+                        expected: expectedTreadmillTier,
+                        reason: 'Treadmill tier automatically follows rebirth requirements; it is not purchased with trophies.'
+                    });
                 const expectedMulti = Math.max(1, Math.floor(Number(p.rebirths) || 0)) + (wingData[wingIndex]?.xpBonus || 0);
                 if (p.xpMultiplier !== undefined && Math.abs(Number(p.xpMultiplier) - expectedMulti) > .001)
                     issues.push({
@@ -2339,7 +2347,7 @@
                 return issues;
             }
             let lastCalculationIssueKey = '';
-            let lastCalculationReportAt = -Infinity;
+            let lastCalculationReportKey = '';
             function auditLiveCalculations(source='gameplay') {
                 const issues = calculationIssues({
                     level: state.level,
@@ -2351,10 +2359,12 @@
                     wingPower: state.level,
                     xpMultiplier: multiplier(),
                     flyCharges: flightCharges,
-                    flyMaxCharges: flightMaxCharges
+                    flyMaxCharges: flightMaxCharges,
+                    treadmillTier: state.treadmillTier
                 });
                 if (!issues.length) {
                     lastCalculationIssueKey = '';
+                    lastCalculationReportKey = '';
                     return true;
                 }
                 const first = issues[0];
@@ -2364,8 +2374,8 @@
                     showToast(`Calculation mismatch: ${first.field} is ${first.actual}; expected ${first.expected}.`);
                     console.error('KEYBOUND CALCULATION MISMATCH', source, issues);
                 }
-                if (session?.token && isOnlineConfigured() && performance.now() - lastCalculationReportAt > 60000) {
-                    lastCalculationReportAt = performance.now();
+                if (session?.token && isOnlineConfigured() && signature !== lastCalculationReportKey) {
+                    lastCalculationReportKey = signature;
                     postBackend('auditCalculation', {
                         token: session.token,
                         source,
@@ -2379,14 +2389,23 @@
                             wingPower: state.level,
                             xpMultiplier: multiplier(),
                             flyCharges: flightCharges,
-                            flyMaxCharges: flightMaxCharges
+                            flyMaxCharges: flightMaxCharges,
+                            treadmillTier: state.treadmillTier
                         }
                     }, true).then(r => {
                         if (r?.ok && r.issues?.length) {
                             showToast(r.emailStatus || (r.emailed ? 'Calculation mismatch email sent.' : 'Calculation mismatch recorded in Activity.'));
+                            if (String(r.emailStatus || '').startsWith('NOT SENT'))
+                                lastCalculationReportKey = '';
+                        } else if (!r?.ok) {
+                            lastCalculationReportKey = '';
                         }
                     }
-                    ).catch(e => console.warn('Calculation audit report failed:', e));
+                    ).catch(e => {
+                        lastCalculationReportKey = '';
+                        console.warn('Calculation audit report failed:', e);
+                    }
+                    );
                 }
                 return false;
             }
@@ -2446,6 +2465,7 @@
                     state.xp = 0;
                     state.speed = 0;
                     state.wingPower = state.level;
+                    state.treadmillTier = treadmillTierForRebirths(state.rebirths);
                     state.checkpoint = 0;
                     currentIsland = 0;
                     flightMaxCharges = maxFlyChargesForPower(state.level);
@@ -2474,11 +2494,11 @@
                 $('xpText').textContent = `${Math.floor(state.xp)} / ${need}`;
                 $('xpFill').style.width = `${THREE.MathUtils.clamp(state.xp / need, 0, 1) * 100}%`;
                 $('multiText').textContent = `x${multiplier().toFixed(2).replace(/\.00$/, '')}`;
-                $('wingPowerText').textContent = state.wingIndex + 1;
+                $('wingPowerText').textContent = state.level;
                 $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY energy`;
                 $('islandText').textContent = islandName(currentIsland);
                 $('rebirthNavLabel').textContent = `Need Fly Power ${requiredRebirthLevel()}`;
-                $('treadmillNavLabel').textContent = state.rebirths >= 1 ? `Tier ${state.treadmillTier} · Train` : 'Locked · Rebirth 1';
+                $('treadmillNavLabel').textContent = state.rebirths >= 1 ? `Auto Tier ${state.treadmillTier} · Train` : 'Locked · Rebirth 1';
                 $('shopTrophies').textContent = state.trophies;
                 $('profileName').textContent = state.username;
                 $('profileDetails').textContent = `Level ${state.level} · ${state.rebirths} rebirths · ${state.islandsReached.length} islands reached`;
@@ -2510,7 +2530,6 @@
                     return;
                 state.trophies -= item.cost;
                 state.wingIndex = i;
-                refreshFlightCapacity(true);
                 applyWingAppearance();
                 showToast(`${item.name} equipped · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
                 playClick(680);
@@ -2521,22 +2540,17 @@
             function renderTreadmills() {
                 const root = $('treadmillCards');
                 root.innerHTML = '';
+                const current = treadmillData.find(t => t.tier === state.treadmillTier);
+                const status = document.createElement('div');
+                status.className = 'notice';
+                status.style.gridColumn = '1 / -1';
+                status.textContent = state.treadmillTier ? `Current treadmill: ${current?.name || 'Tier ' + state.treadmillTier}. It upgrades automatically at rebirth milestones; no trophies or currency are spent.` : 'Treadmill locked. Reach Rebirth 1. Treadmill tiers unlock automatically as you rebirth.';
+                root.appendChild(status);
                 treadmillData.forEach(t => {
                     const owned = t.tier <= state.treadmillTier;
-                    const next = t.tier === state.treadmillTier + 1;
-                    const unlocked = state.rebirths >= t.rebirth;
                     const card = document.createElement('div');
                     card.className = 'shop-card';
-                    card.innerHTML = `<h3>🏃 ${t.name}</h3><p>Earn <b>+${t.mult} base XP / second</b><br>Required rebirths: ${t.rebirth}</p><button ${owned || !next || !unlocked ? 'disabled' : ''}>${owned ? 'OWNED' : unlocked ? 'UNLOCK TIER' : 'LOCKED'}</button>`;
-                    if (next && unlocked)
-                        card.querySelector('button').addEventListener('click', () => {
-                            state.treadmillTier = t.tier;
-                            showToast(`${t.name} unlocked!`);
-                            renderTreadmills();
-                            updateHud();
-                            saveNow();
-                        }
-                        );
+                    card.innerHTML = `<h3>🏃 ${t.name}</h3><p>Earn <b>+${t.mult} base XP / second</b><br>Auto-unlocks at Rebirth ${t.rebirth}</p><button disabled>${owned ? 'UNLOCKED AUTOMATICALLY' : 'REQUIRES REBIRTH ' + t.rebirth}</button>`;
                     root.appendChild(card);
                 }
                 );
@@ -2635,6 +2649,7 @@
                 state.rebirths = Math.max(0, Math.floor(Number(state.rebirths) || 0));
                 state.wingIndex = Math.max(0, Math.min(wingData.length - 1, Math.floor(Number(state.wingIndex) || 0)));
                 state.wingPower = state.level;
+                state.treadmillTier = treadmillTierForRebirths(state.rebirths);
                 const migratedProgress = progressFromSpeed(state.speed);
                 state.level = migratedProgress.level;
                 state.xp = migratedProgress.xp;
@@ -3073,6 +3088,11 @@
                     startFlight();
                     return;
                 }
+                if (e.code === 'KeyR' && player.position.y < -.5) {
+                    respawnAtCheckpoint();
+                    showToast('You gave up and returned to Island 1.');
+                    return;
+                }
                 if (e.code === 'KeyX') {
                     if (!e.repeat)
                         jump();
@@ -3155,6 +3175,14 @@
                     interact();
                 }
                 );
+                $('mobileGiveUp').addEventListener('pointerdown', e => {
+                    e.preventDefault();
+                    if (player.position.y < -.5) {
+                        respawnAtCheckpoint();
+                        showToast('You gave up and returned to Island 1.');
+                    }
+                }
+                );
                 const sprint = $('mobileSprint');
                 sprint.addEventListener('pointerdown', e => {
                     e.preventDefault();
@@ -3197,6 +3225,11 @@
                     }
                 }
                 return bestD < 6.4 ? best : null;
+            }
+            function isPlayerOnTreadmill() {
+                const p = treadmillGroup.getWorldPosition(new THREE.Vector3());
+                const floor = floorAt(player.position.x, player.position.z);
+                return currentIsland === 0 && floor !== null && player.position.y >= floor - .08 && player.position.y <= floor + .18 && Math.abs(player.position.x - p.x) < 3.9 && Math.abs(player.position.z - p.z) < 1.65;
             }
             async function resetToIslandOne(message='Returned to Island 1.') {
                 state.checkpoint = 0;
@@ -3347,6 +3380,7 @@
             function updateMovement(dt) {
                 if (isPaused)
                     return;
+                const previousY = player.position.y;
                 const keyboardForward = Number(keysDown.has('KeyW') || keysDown.has('ArrowUp')) - Number(keysDown.has('KeyS') || keysDown.has('ArrowDown'));
                 const keyboardSide = Number(keysDown.has('KeyD') || keysDown.has('ArrowRight')) - Number(keysDown.has('KeyA') || keysDown.has('ArrowLeft'));
                 const forward = mobileInput.active ? -mobileInput.y : keyboardForward;
@@ -3366,7 +3400,7 @@
                 playerVelocity.x = horizontal.x;
                 playerVelocity.z = horizontal.z;
                 const floor = floorAt(player.position.x, player.position.z);
-                const onGround = floor !== null && player.position.y <= floor + .16 && playerVelocity.y <= 0;
+                const onGround = floor !== null && player.position.y >= floor - .08 && player.position.y <= floor + .16 && playerVelocity.y <= 0;
                 if (onGround) {
                     player.position.y = floor + .05;
                     playerVelocity.y = 0;
@@ -3379,7 +3413,7 @@
                 player.position.addScaledVector(playerVelocity, dt);
                 const landingIsland = islandAt(player.position.x, player.position.z);
                 const landingFloor = landingIsland >= 0 ? .78 : null;
-                if (landingFloor !== null && player.position.y <= landingFloor + .1 && playerVelocity.y <= 0) {
+                if (landingFloor !== null && previousY >= landingFloor + .05 && player.position.y <= landingFloor + .05 && playerVelocity.y <= 0) {
                     player.position.y = landingFloor + .05;
                     playerVelocity.y = 0;
                     const reachedDifferentIsland = landingIsland !== currentIsland;
@@ -3396,11 +3430,21 @@
                         showToast('Landed · flight energy recharged!');
                     }
                 }
-                if (player.position.y < -22)
+                // The island underside is solid from below: FLY cannot pass through the rock. Move beyond its edge, rise above the platform, then land.
+                const underIsland = islandAt(player.position.x, player.position.z);
+                const undersideCeiling = -5.98;
+                // Avatar head reaches the platform underside at this player-origin height.
+                if (underIsland >= 0 && playerVelocity.y > 0 && previousY < undersideCeiling && player.position.y >= undersideCeiling) {
+                    player.position.y = undersideCeiling;
+                    playerVelocity.y = 0;
+                }
+                // Falling below the world is death; until then the player can still flap and recover.
+                if (player.position.y < -100)
                     respawnAtCheckpoint();
                 const now = performance.now();
                 flightBoostFlash = Math.max(0, flightBoostFlash - dt);
-                const groundedNow = floorAt(player.position.x, player.position.z) !== null && player.position.y <= .95 && playerVelocity.y <= 0;
+                $('mobileGiveUp').classList.toggle('hidden', player.position.y >= -.5);
+                const groundedNow = floorAt(player.position.x, player.position.z) !== null && player.position.y >= .70 && player.position.y <= .95 && playerVelocity.y <= 0;
                 const running = wish.lengthSq() > .01 && groundedNow;
                 isFlying = flightArcActive && !groundedNow;
                 if (running || isFlying)
@@ -3423,8 +3467,7 @@
                         break;
                     }
                 }
-                const treadmillWorld = treadmillGroup.getWorldPosition(new THREE.Vector3());
-                const onTreadmill = Math.abs(player.position.x - treadmillWorld.x) < 4.2 && Math.abs(player.position.z - treadmillWorld.z) < 2.05 && groundedNow;
+                const onTreadmill = isPlayerOnTreadmill() && groundedNow;
                 if (onTreadmill && state.rebirths >= 1 && state.treadmillTier > 0 && performance.now() - lastTreadmillAwardAt > 1000) {
                     lastTreadmillAwardAt = performance.now();
                     const tier = treadmillData.find(t => t.tier === state.treadmillTier);
@@ -3683,6 +3726,10 @@
             }
             );
             $('treadmillBtn').addEventListener('click', () => {
+                if (!isPlayerOnTreadmill()) {
+                    showToast('Return to Island 1 by collecting a trophy or dying, then walk onto the treadmill.');
+                    return;
+                }
                 renderTreadmills();
                 openOverlay('treadmill');
             }
