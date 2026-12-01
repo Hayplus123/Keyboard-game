@@ -533,6 +533,45 @@
                 gap: 9px
             }
 
+            .wing-shop-scroll {
+                flex: 1 1 auto;
+                min-height: 90px;
+                max-height: 58vh;
+                overflow-y: auto;
+                overflow-x: hidden;
+                overscroll-behavior: contain;
+                padding: 2px 7px 10px 0;
+                scrollbar-gutter: stable;
+                scrollbar-width: thin;
+                scrollbar-color: #8f83c9 rgba(255,255,255,.07)
+            }
+
+            .wing-shop-scroll::-webkit-scrollbar {
+                width: 9px
+            }
+
+            .wing-shop-scroll::-webkit-scrollbar-track {
+                background: rgba(255,255,255,.06);
+                border-radius: 99px
+            }
+
+            .wing-shop-scroll::-webkit-scrollbar-thumb {
+                background: linear-gradient(#ff91c3,#9e8bff);
+                border-radius: 99px;
+                border: 2px solid rgba(16,22,45,.8)
+            }
+
+            #shopOverlay .modal.wide {
+                display: flex;
+                flex-direction: column;
+                max-height: 88vh;
+                overflow: hidden
+            }
+
+            #shopOverlay .row-buttons {
+                flex-shrink: 0
+            }
+
             .shop-card {
                 padding: 12px;
                 border: 1px solid var(--line);
@@ -1096,9 +1135,7 @@
                     <button class="primary" id="accountSubmit">SIGN IN →</button>
                     <button class="secondary" id="guestBtn">Play local demo</button>
                 </div>
-                <div class="notice" id="backendNotice">
-                    Local demo is available now. To enable shared accounts and multiplayer, deploy the included Apps Script and paste its web app URL into <b>CONFIG.API_URL</b> in index.html. Use a unique password; do not reuse an important password.
-                </div>
+                <div class="notice" id="backendNotice">Local demo is available now. Shared accounts and multiplayer use the Apps Script URL already configured in this build. Use a unique password; do not reuse an important password.</div>
             </div>
         </div>
         <div id="homeOverlay" class="overlay hidden">
@@ -1132,12 +1169,14 @@
             <div class="modal wide glass">
                 <div class="eyebrow">FLIGHT COLLECTION</div>
                 <h1>Wing shop 🪽</h1>
-                <p>Every new wing tier adds flight energy and a permanent XP multiplier bonus. Your Fly Power level increases your maximum energy. Buy wings in order; costs double each time.</p>
+                <p>Wings improve your XP earning rate only. Fly Power is exactly your Level; buying wings never changes it or your FLY energy. Buy wings in order; costs double each time.</p>
                 <div class="small-row" style="margin:5px 0 13px">
                     <span>Your trophies</span>
                     <strong id="shopTrophies" class="gold-text">0</strong>
                 </div>
-                <div class="shop-grid" id="wingCards"></div>
+                <div class="wing-shop-scroll">
+                    <div class="shop-grid" id="wingCards"></div>
+                </div>
                 <div class="row-buttons">
                     <button class="secondary" data-close="shopOverlay">CLOSE</button>
                 </div>
@@ -1204,7 +1243,7 @@
                     <button class="primary" id="verifyEmailBtn">VERIFY EMAIL</button>
                 </div>
                 <div id="emailStatus" class="notice">Email is optional. Online accounts can verify it by receiving a code.</div>
-                <div class="notice">The camera automatically follows your character. Mobile controls detect touch devices automatically; you can force them on or off here. Mobile controls include move, jump, fly, run and interact. The game owner receives a report if the server detects incorrect progression calculations. If the owner email is unavailable, a verified player email may be used as a fallback. Never reuse an important password for this game.</div>
+                <div class="notice">The camera automatically follows your character. Mobile controls detect touch devices automatically; you can force them on or off here. Mobile controls include move, jump, fly, run and interact. Calculation mismatch reports go to the owner email configured in the Google Sheet: KEYBOUND → Set bug-alert email + send test. Never reuse an important password for this game.</div>
                 <div class="row-buttons">
                     <button class="secondary" id="signOutBtn">SIGN OUT</button>
                     <button class="primary" id="settingsDone">DONE</button>
@@ -1236,7 +1275,7 @@
         <script type="module">
             import*as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-            // Paste your deployed Apps Script /exec URL here to enable shared accounts and multiplayer.
+            // The owner-provided Apps Script /exec URL is preconfigured. Replace only if you deploy a different backend.
             const CONFIG = {
                 API_URL: 'https://script.google.com/macros/s/AKfycbzS1E3FW1TLbnFmu1TtT_PZRVnkvFCShrMRmjfN_QVKeNC67r1Eo4EOFzQjEdZsvSvRSQ/exec',
                 ROOM_ID: 'friends-room',
@@ -1288,18 +1327,39 @@
             let lastTreadmillAwardAt = 0;
             let frameCount = 0;
             const keysDown = new Set();
-            const FLAP_BASE_IMPULSE = 4.4;
-            const FLAP_WING_IMPULSE = 0.05;
-            const FLAP_VERTICAL_CAP = 5.25;
-            const FLIGHT_GRAVITY = 9.8;
-            const FLAP_COOLDOWN_MS = 90;
-            const BASE_FLY_CHARGES = 8;
-            const FLY_CHARGES_PER_LEVEL = 2;
-            const FLY_CHARGES_PER_WING_POWER = 2;
-            function maxFlyChargesForPower(level, power) {
+            // =====================================================================
+            // OWNER-ONLY FLIGHT TUNING
+            // Edit these values to balance the FLY mechanic. Players cannot change
+            // them in Settings; only someone who can edit this GitHub file can.
+            // Higher flapImpulse / levelLift make each flap stronger.
+            // Higher gravity makes the player fall faster. Lower cooldownMs allows
+            // faster repeated flaps. Energy is based ONLY on Fly Power (Level), never
+            // on wing tier. Keep the two energy values matched in Code.gs (KB config).
+            // =====================================================================
+            const OWNER_FLIGHT_TUNING = Object.freeze({
+                baseFlyEnergy: 8,
+                // Starting FLY charges before level bonuses
+                energyPerFlyPowerLevel: 2,
+                // Extra charges for each Fly Power level
+                flapImpulse: 4.4,
+                // Upward push from each FLY tap
+                verticalSpeedCap: 5.25,
+                // Maximum upward velocity after a flap
+                gravity: 9.8,
+                // Gravity while in a flap-flight arc
+                cooldownMs: 90,
+                // Minimum time between flaps (milliseconds)
+                levelLiftPerSqrtLevel: 0.07,
+                // Extra lift based on sqrt(Fly Power - 1)
+                maxLevelLiftBonus: 1.1 // Cap for the extra level-based lift
+            });
+            const FLAP_BASE_IMPULSE = OWNER_FLIGHT_TUNING.flapImpulse;
+            const FLAP_VERTICAL_CAP = OWNER_FLIGHT_TUNING.verticalSpeedCap;
+            const FLIGHT_GRAVITY = OWNER_FLIGHT_TUNING.gravity;
+            const FLAP_COOLDOWN_MS = OWNER_FLIGHT_TUNING.cooldownMs;
+            function maxFlyChargesForPower(level) {
                 const flyLevel = Math.max(1, Math.floor(Number(level) || 1));
-                const wingTier = Math.max(1, Math.floor(Number(power) || 1));
-                return BASE_FLY_CHARGES + flyLevel * FLY_CHARGES_PER_LEVEL + (wingTier - 1) * FLY_CHARGES_PER_WING_POWER;
+                return OWNER_FLIGHT_TUNING.baseFlyEnergy + flyLevel * OWNER_FLIGHT_TUNING.energyPerFlyPowerLevel;
             }
             let lastFlapAt = 0;
             let localTrophyTripNeedsIsland = false;
@@ -1798,11 +1858,11 @@
             }
             let islandZ = 0;
             for (let i = 0; i < TOTAL_ISLANDS; i++) {
-                // Islands begin 8 units apart edge-to-edge; each following gap grows by 0.5 units.
+                // Every edge-to-edge gap is 1.5x the previous v6 layout; later gaps still grow progressively.
                 const islandX = Math.sin(i * 0.43) * 7;
                 addIsland(i, islandX, islandZ);
                 if (i < TOTAL_ISLANDS - 1) {
-                    const edgeGap = 8 + i * 0.5;
+                    const edgeGap = (8 + i * 0.5) * 1.5;
                     islandZ -= 42 + edgeGap;
                 }
             }
@@ -2151,7 +2211,8 @@
                 return wingData[state.wingIndex]?.xpBonus || 0;
             }
             function refreshFlightCapacity(grantNewCapacity=false) {
-                const nextMax = maxFlyChargesForPower(state.level, state.wingPower);
+                state.wingPower = state.level;
+                const nextMax = maxFlyChargesForPower(state.level);
                 const increase = Math.max(0, nextMax - flightMaxCharges);
                 flightMaxCharges = nextMax;
                 flightCharges = grantNewCapacity ? Math.min(flightMaxCharges, flightCharges + increase) : Math.min(flightCharges, flightMaxCharges);
@@ -2222,21 +2283,21 @@
                         reason: 'XP remainder is the amount left after subtracting each completed level requirement from Speed.'
                     });
                 const wingIndex = Math.max(0, Math.floor(Number(p.wingIndex) || 0))
-                  , expectedWingPower = wingIndex + 1;
+                  , expectedWingPower = expected.level;
                 if (p.wingPower !== undefined && Number(p.wingPower) !== expectedWingPower)
                     issues.push({
-                        field: 'Wing power',
+                        field: 'Fly Power',
                         actual: Number(p.wingPower),
                         expected: expectedWingPower,
-                        reason: 'Wing power must equal owned wing tier plus one.'
+                        reason: 'Fly Power must always equal the current Level; wing tier does not affect it.'
                     });
-                const expectedFlyMax = maxFlyChargesForPower(expected.level, expectedWingPower);
+                const expectedFlyMax = maxFlyChargesForPower(expected.level);
                 if (p.flyMaxCharges !== undefined && Number(p.flyMaxCharges) !== expectedFlyMax)
                     issues.push({
                         field: 'Maximum FLY charges',
                         actual: Number(p.flyMaxCharges),
                         expected: expectedFlyMax,
-                        reason: 'Maximum FLY charges are 8 plus 2 per Fly Power level and 2 per additional wing tier.'
+                        reason: 'Maximum FLY energy is base energy plus the per-level energy bonus; wings do not change it.'
                     });
                 if (p.flyCharges !== undefined && (Number(p.flyCharges) < 0 || Number(p.flyCharges) > expectedFlyMax))
                     issues.push({
@@ -2287,7 +2348,7 @@
                     totalXp: state.totalXp,
                     rebirths: state.rebirths,
                     wingIndex: state.wingIndex,
-                    wingPower: state.wingPower,
+                    wingPower: state.level,
                     xpMultiplier: multiplier(),
                     flyCharges: flightCharges,
                     flyMaxCharges: flightMaxCharges
@@ -2315,7 +2376,7 @@
                             speed: state.speed,
                             rebirths: state.rebirths,
                             wingIndex: state.wingIndex,
-                            wingPower: state.wingPower,
+                            wingPower: state.level,
                             xpMultiplier: multiplier(),
                             flyCharges: flightCharges,
                             flyMaxCharges: flightMaxCharges
@@ -2341,6 +2402,7 @@
                 while (state.xp >= xpRequiredForLevel(state.level)) {
                     state.xp -= xpRequiredForLevel(state.level);
                     state.level++;
+                    state.wingPower = state.level;
                     leveled = true;
                 }
                 if (leveled) {
@@ -2383,10 +2445,10 @@
                     state.level = 1;
                     state.xp = 0;
                     state.speed = 0;
-                    state.wingPower = Math.max(1, state.wingIndex + 1);
+                    state.wingPower = state.level;
                     state.checkpoint = 0;
                     currentIsland = 0;
-                    flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
+                    flightMaxCharges = maxFlyChargesForPower(state.level);
                     flightCharges = flightMaxCharges;
                     flightArcActive = false;
                     lastFlapAt = 0;
@@ -2412,7 +2474,7 @@
                 $('xpText').textContent = `${Math.floor(state.xp)} / ${need}`;
                 $('xpFill').style.width = `${THREE.MathUtils.clamp(state.xp / need, 0, 1) * 100}%`;
                 $('multiText').textContent = `x${multiplier().toFixed(2).replace(/\.00$/, '')}`;
-                $('wingPowerText').textContent = state.wingPower;
+                $('wingPowerText').textContent = state.wingIndex + 1;
                 $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY energy`;
                 $('islandText').textContent = islandName(currentIsland);
                 $('rebirthNavLabel').textContent = `Need Fly Power ${requiredRebirthLevel()}`;
@@ -2422,7 +2484,7 @@
                 $('profileDetails').textContent = `Level ${state.level} · ${state.rebirths} rebirths · ${state.islandsReached.length} islands reached`;
                 $('profileSpeed').textContent = Math.floor(state.speed).toLocaleString();
                 $('profileRebirths').textContent = state.rebirths;
-                $('profileWing').textContent = state.wingPower;
+                $('profileWing').textContent = state.wingIndex + 1;
                 $('settingsAccount').textContent = state.username;
                 if ($('emailInput') && !$('emailInput').value)
                     $('emailInput').value = state.email || '';
@@ -2436,7 +2498,7 @@
                     const canBuy = next && state.trophies >= w.cost;
                     const card = document.createElement('div');
                     card.className = 'shop-card';
-                    card.innerHTML = `<h3>${w.emoji} ${w.name}</h3><p>${w.desc}<br><b>FLY charges +${i * 2} · XP bonus +${Math.round(w.xpBonus * 100)}%</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost.toLocaleString()} 🏆` : 'LOCKED'}</button>`;
+                    card.innerHTML = `<h3>${w.emoji} ${w.name}</h3><p>${w.desc}<br><b>XP gain +${Math.round(w.xpBonus * 100)}% · Fly Power unchanged</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost.toLocaleString()} 🏆` : 'LOCKED'}</button>`;
                     card.querySelector('button').addEventListener('click', () => buyWing(i));
                     root.appendChild(card);
                 }
@@ -2448,10 +2510,9 @@
                     return;
                 state.trophies -= item.cost;
                 state.wingIndex = i;
-                state.wingPower = i + 1;
                 refreshFlightCapacity(true);
                 applyWingAppearance();
-                showToast(`${item.name} equipped · extra flight energy · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
+                showToast(`${item.name} equipped · XP multiplier +${Math.round(item.xpBonus * 100)}%`);
                 playClick(680);
                 renderShop();
                 updateHud();
@@ -2504,7 +2565,7 @@
                     trophies: state.trophies,
                     rebirths: state.rebirths,
                     wingIndex: state.wingIndex,
-                    wingPower: state.wingPower,
+                    wingPower: state.level,
                     xpMultiplier: multiplier(),
                     treadmillTier: state.treadmillTier,
                     islandsClaimed: state.islandsClaimed,
@@ -2573,10 +2634,11 @@
                 state.totalXp = Math.max(0, Number(state.totalXp) || 0);
                 state.rebirths = Math.max(0, Math.floor(Number(state.rebirths) || 0));
                 state.wingIndex = Math.max(0, Math.min(wingData.length - 1, Math.floor(Number(state.wingIndex) || 0)));
-                state.wingPower = state.wingIndex + 1;
+                state.wingPower = state.level;
                 const migratedProgress = progressFromSpeed(state.speed);
                 state.level = migratedProgress.level;
                 state.xp = migratedProgress.xp;
+                state.wingPower = state.level;
                 state.checkpoint = 0;
                 localTrophyTripNeedsIsland = !!p.localTrophyTripNeedsIsland;
                 state.islandsClaimed = Array.isArray(state.islandsClaimed) ? [...new Set(state.islandsClaimed.map(v => Math.max(0, Math.min(islands.length - 1, Math.floor(Number(v) || 0)))))] : [];
@@ -2594,7 +2656,7 @@
                     state.islandsReached.unshift(0);
                 state.islandsReached.sort( (a, b) => a - b);
                 currentIsland = 0;
-                flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
+                flightMaxCharges = maxFlyChargesForPower(state.level);
                 flightCharges = flightMaxCharges;
                 flightArcActive = false;
                 flightBoostFlash = 0;
@@ -2965,8 +3027,8 @@
                 flightCharges--;
                 flightBoostFlash = .28;
                 lastFlapAt = now;
-                const levelLift = Math.min(1.1, Math.sqrt(Math.max(0, state.level - 1)) * .07);
-                const impulse = FLAP_BASE_IMPULSE + levelLift + Math.min(.60, Math.max(0, state.wingPower - 1) * FLAP_WING_IMPULSE);
+                const levelLift = Math.min(OWNER_FLIGHT_TUNING.maxLevelLiftBonus, Math.sqrt(Math.max(0, state.level - 1)) * OWNER_FLIGHT_TUNING.levelLiftPerSqrtLevel);
+                const impulse = FLAP_BASE_IMPULSE + levelLift;
                 playerVelocity.y = Math.min(FLAP_VERTICAL_CAP, Math.max(-.8, playerVelocity.y) + impulse);
                 isFlying = true;
                 const gain = addProgress(1, 'flight');
@@ -3148,7 +3210,7 @@
                 isFlying = false;
                 flightBoostFlash = 0;
                 lastFlapAt = 0;
-                flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
+                flightMaxCharges = maxFlyChargesForPower(state.level);
                 flightCharges = flightMaxCharges;
                 await saveNow();
                 updateHud();
@@ -3172,7 +3234,7 @@
                     floatText(`ISLAND ${index + 1} REACHED`, player.position.x, player.position.y + 4, player.position.z, '#a7f5db');
                     saveNow();
                 }
-                flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
+                flightMaxCharges = maxFlyChargesForPower(state.level);
                 flightCharges = flightMaxCharges;
                 lastFlapAt = 0;
                 updateHud();
@@ -3327,7 +3389,7 @@
                     if (reachedDifferentIsland)
                         recordIslandReached(landingIsland);
                     else if (landedFromFlight) {
-                        flightMaxCharges = maxFlyChargesForPower(state.level, state.wingPower);
+                        flightMaxCharges = maxFlyChargesForPower(state.level);
                         flightCharges = flightMaxCharges;
                         lastFlapAt = 0;
                         updateHud();
@@ -3730,7 +3792,7 @@
                 if (isOnlineConfigured()) {
                     $('backendNotice').innerHTML = 'Shared accounts and the friends room are enabled. Your progress will be saved to the connected Google Sheet.';
                 } else {
-                    $('backendNotice').innerHTML = 'Local demo is available now. To enable shared accounts and multiplayer, deploy the included Apps Script and paste its web app URL into <b>CONFIG.API_URL</b> in index.html. Use a unique password; do not reuse an important password.';
+                    $('backendNotice').innerHTML = 'Local demo is available now. Shared accounts and multiplayer use the Apps Script URL already configured in this build. Use a unique password; do not reuse an important password.';
                 }
                 $('usernameInput').value = localStorage.getItem('keybound_last_username') || '';
                 const saved = localStorage.getItem('keybound_session');
