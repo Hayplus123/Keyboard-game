@@ -1025,7 +1025,7 @@
                     <div class="stat-value pink" id="speedValue">0</div>
                 </div>
                 <div class="stat glass">
-                    <div class="stat-label">✦ Fly Power / Level</div>
+                    <div class="stat-label">✦ Level</div>
                     <div class="stat-value blue" id="levelValue">1</div>
                 </div>
                 <div class="stat glass">
@@ -1079,12 +1079,8 @@
                 <strong id="multiText" class="pink-text">x1</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
-                <span>Fly Power (Level)</span>
-                <strong id="wingPowerText" class="blue-text">1</strong>
-            </div>
-            <div class="small-row" style="margin-top:7px">
                 <span>FLY energy</span>
-                <strong id="flightTimeText" class="blue-text">10 / 10 energy</strong>
+                <strong id="flightTimeText" class="blue-text">1 / 1 charges</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
                 <span>Island</span>
@@ -1176,7 +1172,7 @@
             <div class="modal wide glass">
                 <div class="eyebrow">FLIGHT COLLECTION</div>
                 <h1>Wing shop 🪽</h1>
-                <p>Wings improve your XP earning rate only. Fly Power is exactly your Level; buying wings never changes it or your FLY energy. Buy wings in order; costs double each time.</p>
+                <p>Wings improve your XP earning rate only. Your Level determines your maximum FLY energy. Wings never change FLY energy or flap strength. Buy wings in order; costs double each time.</p>
                 <div class="small-row" style="margin:5px 0 13px">
                     <span>Your trophies</span>
                     <strong id="shopTrophies" class="gold-text">0</strong>
@@ -1317,8 +1313,8 @@
             let isPaused = true;
             let mobileSprintHeld = false;
             let mobileMode = ['auto', 'on', 'off'].includes(localStorage.getItem('keybound_mobile_mode_v1')) ? localStorage.getItem('keybound_mobile_mode_v1') : 'auto';
-            let flightCharges = 10;
-            let flightMaxCharges = 10;
+            let flightCharges = 1;
+            let flightMaxCharges = 1;
             let flightArcActive = false;
             let flightBoostFlash = 0;
             let currentIsland = 0;
@@ -1338,16 +1334,12 @@
             // OWNER-ONLY FLIGHT TUNING
             // Edit these values to balance the FLY mechanic. Players cannot change
             // them in Settings; only someone who can edit this GitHub file can.
-            // Higher flapImpulse / levelLift make each flap stronger.
-            // Higher gravity makes the player fall faster. Lower cooldownMs allows
-            // faster repeated flaps. Energy is based ONLY on Fly Power (Level), never
-            // on wing tier. Keep the two energy values matched in Code.gs (KB config).
+            // Higher flapImpulse makes each flap stronger; higher gravity makes the
+            // player fall faster. Lower cooldownMs allows faster repeated flaps.
+            // FLY ENERGY IS EXACTLY EQUAL TO LEVEL. Level 1 = 1 flap, Level 10 = 10 flaps.
+            // Wings affect XP only. There is no base charge or per-level bonus setting.
             // =====================================================================
             const OWNER_FLIGHT_TUNING = Object.freeze({
-                baseFlyEnergy: 8,
-                // Starting FLY charges before level bonuses
-                energyPerFlyPowerLevel: 2,
-                // Extra charges for each Fly Power level
                 flapImpulse: 4.4,
                 // Upward push from each FLY tap
                 verticalSpeedCap: 5.25,
@@ -1356,17 +1348,14 @@
                 // Gravity while in a flap-flight arc
                 cooldownMs: 90,
                 // Minimum time between flaps (milliseconds)
-                levelLiftPerSqrtLevel: 0.07,
-                // Extra lift based on sqrt(Fly Power - 1)
-                maxLevelLiftBonus: 1.1 // Cap for the extra level-based lift
             });
             const FLAP_BASE_IMPULSE = OWNER_FLIGHT_TUNING.flapImpulse;
             const FLAP_VERTICAL_CAP = OWNER_FLIGHT_TUNING.verticalSpeedCap;
             const FLIGHT_GRAVITY = OWNER_FLIGHT_TUNING.gravity;
             const FLAP_COOLDOWN_MS = OWNER_FLIGHT_TUNING.cooldownMs;
-            function maxFlyChargesForPower(level) {
-                const flyLevel = Math.max(1, Math.floor(Number(level) || 1));
-                return OWNER_FLIGHT_TUNING.baseFlyEnergy + flyLevel * OWNER_FLIGHT_TUNING.energyPerFlyPowerLevel;
+            function maxFlyEnergyForLevel(level) {
+                const safeLevel = Math.max(1, Math.floor(Number(level) || 1));
+                return safeLevel;
             }
             let lastFlapAt = 0;
             let localTrophyTripNeedsIsland = false;
@@ -1385,7 +1374,6 @@
                 trophies: 0,
                 rebirths: 0,
                 wingIndex: 0,
-                wingPower: 1,
                 treadmillTier: 0,
                 islandsClaimed: [],
                 islandsReached: [0],
@@ -2211,8 +2199,7 @@
                 return wingData[state.wingIndex]?.xpBonus || 0;
             }
             function refreshFlightCapacity(grantNewCapacity=false) {
-                state.wingPower = state.level;
-                const nextMax = maxFlyChargesForPower(state.level);
+                const nextMax = maxFlyEnergyForLevel(state.level);
                 const increase = Math.max(0, nextMax - flightMaxCharges);
                 flightMaxCharges = nextMax;
                 flightCharges = grantNewCapacity ? Math.min(flightMaxCharges, flightCharges + increase) : Math.min(flightCharges, flightMaxCharges);
@@ -2235,7 +2222,7 @@
             function calculationIssues(snapshot) {
                 const p = snapshot || {}
                   , issues = [];
-                const numericFields = [['Speed', 'speed', 0, false], ['Level', 'level', 1, true], ['Experience remainder', 'xp', 0, false], ['Lifetime XP', 'totalXp', 0, false], ['Rebirth count', 'rebirths', 0, true], ['Wing index', 'wingIndex', 0, true], ['Wing power', 'wingPower', 1, true], ['XP multiplier', 'xpMultiplier', 1, false], ['Remaining FLY charges', 'flyCharges', 0, true], ['Maximum FLY charges', 'flyMaxCharges', 0, true], ['Treadmill tier', 'treadmillTier', 0, true]];
+                const numericFields = [['Speed', 'speed', 0, false], ['Level', 'level', 1, true], ['Experience remainder', 'xp', 0, false], ['Lifetime XP', 'totalXp', 0, false], ['Rebirth count', 'rebirths', 0, true], ['Wing index', 'wingIndex', 0, true], ['XP multiplier', 'xpMultiplier', 1, false], ['Remaining FLY energy', 'flyCharges', 0, true], ['Maximum FLY energy', 'flyMaxCharges', 0, true], ['Treadmill tier', 'treadmillTier', 0, true]];
                 for (const [label,key,min,integer] of numericFields) {
                     if (p[key] === undefined || p[key] === null || p[key] === '')
                         continue;
@@ -2273,7 +2260,7 @@
                         field: 'Level',
                         actual: actualLevel,
                         expected: expected.level,
-                        reason: 'Fly Power (Level) is derived from current-run Speed and the increasing XP curve.'
+                        reason: 'Level is derived from current-run Speed and the increasing XP curve.'
                     });
                 if (Math.abs(actualXp - expected.xp) > .03)
                     issues.push({
@@ -2282,29 +2269,21 @@
                         expected: Number(expected.xp.toFixed(2)),
                         reason: 'XP remainder is the amount left after subtracting each completed level requirement from Speed.'
                     });
-                const wingIndex = Math.max(0, Math.floor(Number(p.wingIndex) || 0))
-                  , expectedWingPower = expected.level;
-                if (p.wingPower !== undefined && Number(p.wingPower) !== expectedWingPower)
-                    issues.push({
-                        field: 'Fly Power',
-                        actual: Number(p.wingPower),
-                        expected: expectedWingPower,
-                        reason: 'Fly Power must always equal the current Level; wing tier does not affect it.'
-                    });
-                const expectedFlyMax = maxFlyChargesForPower(expected.level);
+                const wingIndex = Math.max(0, Math.floor(Number(p.wingIndex) || 0));
+                const expectedFlyMax = maxFlyEnergyForLevel(expected.level);
                 if (p.flyMaxCharges !== undefined && Number(p.flyMaxCharges) !== expectedFlyMax)
                     issues.push({
                         field: 'Maximum FLY charges',
                         actual: Number(p.flyMaxCharges),
                         expected: expectedFlyMax,
-                        reason: 'Maximum FLY energy is base energy plus the per-level energy bonus; wings do not change it.'
+                        reason: 'Maximum FLY energy must equal Level exactly. Wings do not change it.'
                     });
                 if (p.flyCharges !== undefined && (Number(p.flyCharges) < 0 || Number(p.flyCharges) > expectedFlyMax))
                     issues.push({
                         field: 'Remaining FLY charges',
                         actual: Number(p.flyCharges),
                         expected: `0 through ${expectedFlyMax}`,
-                        reason: 'Remaining FLY charges must be between zero and the current wing capacity.'
+                        reason: 'Remaining FLY charges must be between zero and the maximum capacity derived from Level.'
                     });
                 const expectedTreadmillTier = treadmillTierForRebirths(Number(p.rebirths) || 0);
                 if (p.treadmillTier !== undefined && Number(p.treadmillTier) !== expectedTreadmillTier)
@@ -2356,7 +2335,6 @@
                     totalXp: state.totalXp,
                     rebirths: state.rebirths,
                     wingIndex: state.wingIndex,
-                    wingPower: state.level,
                     xpMultiplier: multiplier(),
                     flyCharges: flightCharges,
                     flyMaxCharges: flightMaxCharges,
@@ -2386,7 +2364,6 @@
                             speed: state.speed,
                             rebirths: state.rebirths,
                             wingIndex: state.wingIndex,
-                            wingPower: state.level,
                             xpMultiplier: multiplier(),
                             flyCharges: flightCharges,
                             flyMaxCharges: flightMaxCharges,
@@ -2421,12 +2398,11 @@
                 while (state.xp >= xpRequiredForLevel(state.level)) {
                     state.xp -= xpRequiredForLevel(state.level);
                     state.level++;
-                    state.wingPower = state.level;
                     leveled = true;
                 }
                 if (leveled) {
                     refreshFlightCapacity(true);
-                    showToast(`FLY POWER UP! Level ${state.level} · +${FLY_CHARGES_PER_LEVEL} flight energy`);
+                    showToast(`LEVEL UP! Level ${state.level} · FLY energy is now ${state.level}`);
                     playClick(760);
                 }
                 updateHud();
@@ -2444,7 +2420,7 @@
                     return;
                 const req = requiredRebirthLevel();
                 if (state.level < req) {
-                    showToast(`Reach Fly Power ${req} to rebirth.`);
+                    showToast(`Reach Level ${req} to rebirth.`);
                     return;
                 }
                 const nextMultiplier = Math.max(1, state.rebirths + 1) + wingXpBonus();
@@ -2464,11 +2440,10 @@
                     state.level = 1;
                     state.xp = 0;
                     state.speed = 0;
-                    state.wingPower = state.level;
                     state.treadmillTier = treadmillTierForRebirths(state.rebirths);
                     state.checkpoint = 0;
                     currentIsland = 0;
-                    flightMaxCharges = maxFlyChargesForPower(state.level);
+                    flightMaxCharges = maxFlyEnergyForLevel(state.level);
                     flightCharges = flightMaxCharges;
                     flightArcActive = false;
                     lastFlapAt = 0;
@@ -2494,10 +2469,9 @@
                 $('xpText').textContent = `${Math.floor(state.xp)} / ${need}`;
                 $('xpFill').style.width = `${THREE.MathUtils.clamp(state.xp / need, 0, 1) * 100}%`;
                 $('multiText').textContent = `x${multiplier().toFixed(2).replace(/\.00$/, '')}`;
-                $('wingPowerText').textContent = state.level;
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY energy`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
                 $('islandText').textContent = islandName(currentIsland);
-                $('rebirthNavLabel').textContent = `Need Fly Power ${requiredRebirthLevel()}`;
+                $('rebirthNavLabel').textContent = `Need Level ${requiredRebirthLevel()}`;
                 $('treadmillNavLabel').textContent = state.rebirths >= 1 ? `Auto Tier ${state.treadmillTier} · Train` : 'Locked · Rebirth 1';
                 $('shopTrophies').textContent = state.trophies;
                 $('profileName').textContent = state.username;
@@ -2518,7 +2492,7 @@
                     const canBuy = next && state.trophies >= w.cost;
                     const card = document.createElement('div');
                     card.className = 'shop-card';
-                    card.innerHTML = `<h3>${w.emoji} ${w.name}</h3><p>${w.desc}<br><b>XP gain +${Math.round(w.xpBonus * 100)}% · Fly Power unchanged</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost.toLocaleString()} 🏆` : 'LOCKED'}</button>`;
+                    card.innerHTML = `<h3>${w.emoji} ${w.name}</h3><p>${w.desc}<br><b>XP gain +${Math.round(w.xpBonus * 100)}% · FLY energy unchanged</b></p><button ${owned || (!canBuy) ? 'disabled' : ''}>${owned ? 'OWNED' : next ? `BUY · ${w.cost.toLocaleString()} 🏆` : 'LOCKED'}</button>`;
                     card.querySelector('button').addEventListener('click', () => buyWing(i));
                     root.appendChild(card);
                 }
@@ -2579,7 +2553,6 @@
                     trophies: state.trophies,
                     rebirths: state.rebirths,
                     wingIndex: state.wingIndex,
-                    wingPower: state.level,
                     xpMultiplier: multiplier(),
                     treadmillTier: state.treadmillTier,
                     islandsClaimed: state.islandsClaimed,
@@ -2613,8 +2586,11 @@
             }
             function writeLocalProfile() {
                 const profiles = localProfiles();
+                const prior = profiles[state.username.toLowerCase()] || {};
+                delete prior.wingPower;
+                delete prior.flyPower;
                 profiles[state.username.toLowerCase()] = {
-                    ...(profiles[state.username.toLowerCase()] || {}),
+                    ...prior,
                     username: state.username,
                     ...profilePayload(),
                     email: state.email || '',
@@ -2632,6 +2608,10 @@
             }
             function applyProfile(p) {
                 state.emailCodePending = false;
+                if (p && typeof p === 'object') {
+                    delete p.wingPower;
+                    delete p.flyPower;
+                }
                 const legacyCheckpoint = Math.max(0, Math.min(islands.length - 1, Math.floor(Number(p.checkpoint) || 0)));
                 if (p.speed === undefined || p.totalXp === undefined) {
                     const legacyRunSpeed = Math.max(0, Number(p.speed ?? p.totalXp ?? p.xp) || 0);
@@ -2641,19 +2621,17 @@
                         totalXp: Math.max(0, Number(p.totalXp ?? legacyRunSpeed) || 0)
                     };
                 }
-                for (const key of ['level', 'xp', 'totalXp', 'speed', 'trophies', 'rebirths', 'wingIndex', 'wingPower', 'treadmillTier', 'islandsClaimed', 'islandsReached', 'email', 'emailVerified'])
+                for (const key of ['level', 'xp', 'totalXp', 'speed', 'trophies', 'rebirths', 'wingIndex', 'treadmillTier', 'islandsClaimed', 'islandsReached', 'email', 'emailVerified'])
                     if (p[key] !== undefined)
                         state[key] = p[key];
                 state.speed = Math.max(0, Number(state.speed) || 0);
                 state.totalXp = Math.max(0, Number(state.totalXp) || 0);
                 state.rebirths = Math.max(0, Math.floor(Number(state.rebirths) || 0));
                 state.wingIndex = Math.max(0, Math.min(wingData.length - 1, Math.floor(Number(state.wingIndex) || 0)));
-                state.wingPower = state.level;
                 state.treadmillTier = treadmillTierForRebirths(state.rebirths);
                 const migratedProgress = progressFromSpeed(state.speed);
                 state.level = migratedProgress.level;
                 state.xp = migratedProgress.xp;
-                state.wingPower = state.level;
                 state.checkpoint = 0;
                 localTrophyTripNeedsIsland = !!p.localTrophyTripNeedsIsland;
                 state.islandsClaimed = Array.isArray(state.islandsClaimed) ? [...new Set(state.islandsClaimed.map(v => Math.max(0, Math.min(islands.length - 1, Math.floor(Number(v) || 0)))))] : [];
@@ -2671,7 +2649,7 @@
                     state.islandsReached.unshift(0);
                 state.islandsReached.sort( (a, b) => a - b);
                 currentIsland = 0;
-                flightMaxCharges = maxFlyChargesForPower(state.level);
+                flightMaxCharges = maxFlyEnergyForLevel(state.level);
                 flightCharges = flightMaxCharges;
                 flightArcActive = false;
                 flightBoostFlash = 0;
@@ -2946,7 +2924,6 @@
                                 trophies: 0,
                                 rebirths: 0,
                                 wingIndex: 0,
-                                wingPower: 1,
                                 treadmillTier: 0,
                                 islandsClaimed: [],
                                 islandsReached: [0],
@@ -3042,8 +3019,7 @@
                 flightCharges--;
                 flightBoostFlash = .28;
                 lastFlapAt = now;
-                const levelLift = Math.min(OWNER_FLIGHT_TUNING.maxLevelLiftBonus, Math.sqrt(Math.max(0, state.level - 1)) * OWNER_FLIGHT_TUNING.levelLiftPerSqrtLevel);
-                const impulse = FLAP_BASE_IMPULSE + levelLift;
+                const impulse = FLAP_BASE_IMPULSE;
                 playerVelocity.y = Math.min(FLAP_VERTICAL_CAP, Math.max(-.8, playerVelocity.y) + impulse);
                 isFlying = true;
                 const gain = addProgress(1, 'flight');
@@ -3243,7 +3219,7 @@
                 isFlying = false;
                 flightBoostFlash = 0;
                 lastFlapAt = 0;
-                flightMaxCharges = maxFlyChargesForPower(state.level);
+                flightMaxCharges = maxFlyEnergyForLevel(state.level);
                 flightCharges = flightMaxCharges;
                 await saveNow();
                 updateHud();
@@ -3267,7 +3243,7 @@
                     floatText(`ISLAND ${index + 1} REACHED`, player.position.x, player.position.y + 4, player.position.z, '#a7f5db');
                     saveNow();
                 }
-                flightMaxCharges = maxFlyChargesForPower(state.level);
+                flightMaxCharges = maxFlyEnergyForLevel(state.level);
                 flightCharges = flightMaxCharges;
                 lastFlapAt = 0;
                 updateHud();
@@ -3392,7 +3368,7 @@
                     wish.normalize();
                 const baseSpeed = 6 + Math.min(22, Math.sqrt(Math.max(0, state.speed)) * 1.15);
                 const moveSpeed = baseSpeed + (sprint ? 4 : 0);
-                const airSpeedMultiplier = 1.30 + Math.min(.18, Math.max(0, state.wingPower - 1) * .03);
+                const airSpeedMultiplier = 1.30;
                 const effectiveSpeed = flightArcActive ? Math.min(20, moveSpeed * airSpeedMultiplier) : moveSpeed;
                 const horizontal = new THREE.Vector3(playerVelocity.x,0,playerVelocity.z);
                 const accel = wish.lengthSq() > 0 ? 16 : 9;
@@ -3423,7 +3399,7 @@
                     if (reachedDifferentIsland)
                         recordIslandReached(landingIsland);
                     else if (landedFromFlight) {
-                        flightMaxCharges = maxFlyChargesForPower(state.level);
+                        flightMaxCharges = maxFlyEnergyForLevel(state.level);
                         flightCharges = flightMaxCharges;
                         lastFlapAt = 0;
                         updateHud();
@@ -3449,7 +3425,7 @@
                 isFlying = flightArcActive && !groundedNow;
                 if (running || isFlying)
                     locomotionPhase += dt * (isFlying ? 14 : (sprint ? 13.5 : 9.5));
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY energy`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
                 animateAvatar(playerAvatar, locomotionPhase, running, isFlying, sprint);
                 if (wish.lengthSq() > .02) {
                     const targetRotation = Math.atan2(-playerVelocity.x, -playerVelocity.z);
