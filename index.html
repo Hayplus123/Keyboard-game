@@ -340,6 +340,92 @@
                 box-shadow: 0 3px 0 #8b96b9
             }
 
+            #flyEnergyHud {
+                position: fixed;
+                left: 50%;
+                bottom: 62px;
+                transform: translateX(-50%);
+                z-index: 6;
+                width: min(360px,42vw);
+                padding: 9px 13px;
+                border: 1px solid rgba(255,255,255,.16);
+                border-radius: 14px;
+                background: rgba(13,22,48,.82);
+                box-shadow: var(--shadow);
+                backdrop-filter: blur(12px);
+                pointer-events: none
+            }
+
+            #flyEnergyHud .energy-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                font-size: 10px;
+                font-weight: 1000;
+                letter-spacing: .1em;
+                color: #dce9ff;
+                margin-bottom: 6px
+            }
+
+            #flyEnergyTrack {
+                height: 9px;
+                border-radius: 99px;
+                background: rgba(255,255,255,.11);
+                overflow: hidden
+            }
+
+            #flyEnergyFill {
+                height: 100%;
+                width: 100%;
+                border-radius: 99px;
+                background: linear-gradient(90deg,#6bdfff,#9b8bff,#ff8fbd);
+                transition: width .12s
+            }
+
+            #settingsOverlay .modal {
+                max-height: 88vh;
+                overflow-y: auto
+            }
+
+            .device-list {
+                display: grid;
+                gap: 7px;
+                margin-top: 9px;
+                max-height: 210px;
+                overflow: auto
+            }
+
+            .device-entry {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                padding: 9px;
+                border-radius: 9px;
+                background: rgba(255,255,255,.055);
+                font-size: 11px
+            }
+
+            .device-entry small {
+                display: block;
+                color: var(--muted);
+                font-size: 10px;
+                margin-top: 2px
+            }
+
+            .device-entry button {
+                padding: 7px 9px;
+                border-radius: 8px;
+                background: rgba(255,130,160,.18);
+                font-size: 10px;
+                font-weight: 1000
+            }
+
+            .device-entry button.unban {
+                background: rgba(118,239,188,.16)
+            }
+
             #toast {
                 position: fixed;
                 left: 50%;
@@ -781,8 +867,23 @@
             }
 
             @media(pointer: coarse),(max-width:760px) {
+                #flyEnergyHud {
+                    bottom:10px;
+                    width: clamp(108px,31vw,160px);
+                    padding: 7px 9px
+                }
+
+                #flyEnergyHud .energy-head {
+                    font-size: 8px;
+                    margin-bottom: 4px
+                }
+
+                #flyEnergyTrack {
+                    height: 7px
+                }
+
                 #mobileControls {
-                    display:block
+                    display: block
                 }
 
                 #bottom-hud {
@@ -1079,10 +1180,6 @@
                 <strong id="multiText" class="pink-text">x1</strong>
             </div>
             <div class="small-row" style="margin-top:7px">
-                <span>FLY energy</span>
-                <strong id="flightTimeText" class="blue-text">1 / 1 charges</strong>
-            </div>
-            <div class="small-row" style="margin-top:7px">
                 <span>Island</span>
                 <strong id="islandText">Keyboard Cove</strong>
             </div>
@@ -1091,6 +1188,15 @@
                     <span class="online-dot offline-dot" id="connectionDot"></span>
                     <span id="connectionText">LOCAL DEMO</span>
                 </span>
+            </div>
+        </div>
+        <div id="flyEnergyHud" class="hidden">
+            <div class="energy-head">
+                <span>FLY ENERGY</span>
+                <span id="flightTimeText">1 / 1</span>
+            </div>
+            <div id="flyEnergyTrack">
+                <div id="flyEnergyFill"></div>
             </div>
         </div>
         <div id="bottom-hud" class="hidden">
@@ -1166,6 +1272,19 @@
                         </div>
                     </div>
                     <div id="resetPasswordMessage" style="font-size:11px;font-weight:800;margin-top:8px"></div>
+                </div>
+                <div id="deviceLoginPanel" class="notice hidden" style="text-align:left">
+                    <b>Verify this device</b>
+                    <p id="deviceLoginMessage" style="margin:5px 0 8px">A code was sent to the account's verified email. Both sessions are signed out until verification.</p>
+                    <div class="field">
+                        <label for="deviceLoginCode">EMAIL VERIFICATION CODE</label>
+                        <input id="deviceLoginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+                    </div>
+                    <div class="row-buttons">
+                        <button class="primary" id="completeDeviceLoginBtn" type="button">VERIFY & SIGN IN</button>
+                        <button class="text-btn" id="cancelDeviceLoginBtn" type="button">CANCEL</button>
+                    </div>
+                    <div id="deviceLoginStatus" style="font-size:11px;margin-top:7px"></div>
                 </div>
                 <div class="notice" id="backendNotice">Local demo is available now. Shared accounts and multiplayer use the Apps Script URL already configured in this build. Use a unique password; do not reuse an important password.</div>
             </div>
@@ -1275,6 +1394,18 @@
                     <button class="primary" id="verifyEmailBtn">VERIFY EMAIL</button>
                 </div>
                 <div id="emailStatus" class="notice">Email is optional. Online accounts can verify it by receiving a code.</div>
+                <div class="setting-row">
+                    <span>Device security</span>
+                    <button class="secondary" id="deviceSecurityBtn" type="button" style="padding:7px 10px">MANAGE</button>
+                </div>
+                <div id="deviceSecurityPanel" class="notice hidden">
+                    <b>Device attempts & banned devices</b>
+                    <p style="margin:5px 0">Only a session with a verified account email can manage device bans. Bans apply to this browser's saved device ID.</p>
+                    <div id="deviceAttemptsList" class="device-list"></div>
+                    <div style="font-weight:1000;margin-top:12px">BANNED DEVICES</div>
+                    <div id="bannedDevicesList" class="device-list"></div>
+                    <div id="deviceSecurityStatus" style="font-size:11px;margin-top:8px"></div>
+                </div>
                 <div class="notice">The camera automatically follows your character. Mobile controls detect touch devices automatically; you can force them on or off here. Mobile controls include move, jump, fly, run and interact. Calculation mismatch reports go to the owner email configured in the Google Sheet: KEYBOUND → Set bug-alert email + send test. Never reuse an important password for this game.</div>
                 <div class="row-buttons">
                     <button class="secondary" id="signOutBtn">SIGN OUT</button>
@@ -1361,6 +1492,7 @@
             let lastNetworkAt = 0;
             let lastRoomPollAt = 0;
             let lastHeartbeatAt = 0;
+            let lastSessionCheckAt = 0;
             let lastHeartbeatSnapshot = null;
             let heartbeatInFlight = false;
             let roomPollInFlight = false;
@@ -2585,7 +2717,8 @@
                 $('xpText').textContent = `${Math.floor(state.xp)} / ${need}`;
                 $('xpFill').style.width = `${THREE.MathUtils.clamp(state.xp / need, 0, 1) * 100}%`;
                 $('multiText').textContent = `x${multiplier().toFixed(2).replace(/\.00$/, '')}`;
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges}`;
+                $('flyEnergyFill').style.width = `${flightMaxCharges > 0 ? THREE.MathUtils.clamp(flightCharges / flightMaxCharges, 0, 1) * 100 : 0}%`;
                 $('islandText').textContent = islandName(currentIsland);
                 $('rebirthNavLabel').textContent = `Need Level ${requiredRebirthLevel()}`;
                 $('treadmillNavLabel').textContent = state.rebirths >= 1 ? `Auto Tier ${state.treadmillTier} · Train` : 'Locked · Rebirth 1';
@@ -2781,6 +2914,21 @@
             function randomId() {
                 return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
             }
+            const DEVICE_ID_KEY = 'keybound_device_id_v1';
+            function getDeviceId() {
+                let id = localStorage.getItem(DEVICE_ID_KEY) || '';
+                if (!/^[A-Za-z0-9_-]{16,100}$/.test(id)) {
+                    id = randomId();
+                    localStorage.setItem(DEVICE_ID_KEY, id);
+                }
+                return id;
+            }
+            function getDeviceLabel() {
+                const platform = navigator.userAgentData?.platform || navigator.platform || 'Unknown platform';
+                const ua = navigator.userAgent || '';
+                const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+                return `${browser} on ${String(platform).slice(0, 45)}`.slice(0, 80);
+            }
             async function localPasswordHash(password, salt) {
                 if (!crypto.subtle)
                     throw new Error('Secure local password hashing is unavailable in this browser. Use Play local demo or connect the backend.');
@@ -2830,6 +2978,8 @@
                 const request = {
                     action,
                     room: CONFIG.ROOM_ID,
+                    deviceId: getDeviceId(),
+                    deviceLabel: getDeviceLabel(),
                     ...payload
                 };
                 if (nonce)
@@ -2883,7 +3033,8 @@
                     token: result.token,
                     playerId: result.playerId,
                     username: result.username,
-                    online: true
+                    online: true,
+                    deviceId: getDeviceId()
                 };
                 localStorage.setItem('keybound_session', JSON.stringify(session));
                 return result.profile;
@@ -2893,16 +3044,69 @@
                     username,
                     password
                 });
+                if (result?.needsVerification) {
+                    $('deviceLoginPanel').classList.remove('hidden');
+                    $('deviceLoginMessage').textContent = result.message || 'A verification code was sent to the verified email. Both sessions are signed out until this device is approved.';
+                    $('deviceLoginStatus').textContent = '';
+                    $('deviceLoginCode').value = '';
+                    $('deviceLoginCode').focus();
+                    return null;
+                }
                 if (!result.ok)
                     throw new Error(result.error || 'Sign-in failed.');
                 session = {
                     token: result.token,
                     playerId: result.playerId,
                     username: result.username,
-                    online: true
+                    online: true,
+                    deviceId: getDeviceId()
                 };
                 localStorage.setItem('keybound_session', JSON.stringify(session));
                 return result.profile;
+            }
+            async function completeDeviceLogin() {
+                const username = $('usernameInput').value.trim();
+                const code = $('deviceLoginCode').value.trim();
+                if (!/^[A-Za-z0-9_]{3,18}$/.test(username) || !/^\d{6}$/.test(code)) {
+                    $('deviceLoginStatus').textContent = 'Enter your username and the 6-digit email code.';
+                    return;
+                }
+                const btn = $('completeDeviceLoginBtn');
+                btn.disabled = true;
+                btn.textContent = 'VERIFYING…';
+                try {
+                    const result = await postBackend('completeDeviceLogin', {
+                        username,
+                        code
+                    });
+                    if (!result?.ok)
+                        throw new Error(result?.error || 'Device verification failed.');
+                    session = {
+                        token: result.token,
+                        playerId: result.playerId,
+                        username: result.username,
+                        online: true,
+                        deviceId: getDeviceId()
+                    };
+                    localStorage.setItem('keybound_session', JSON.stringify(session));
+                    state.username = session.username;
+                    applyProfile(result.profile);
+                    setConnection(true);
+                    $('deviceLoginPanel').classList.add('hidden');
+                    $('accountOverlay').classList.add('hidden');
+                    showHome();
+                    showToast('This device is verified and signed in.');
+                } catch (e) {
+                    $('deviceLoginStatus').textContent = e.message || 'Could not verify this device.';
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'VERIFY & SIGN IN';
+                }
+            }
+            function cancelDeviceLogin() {
+                $('deviceLoginPanel').classList.add('hidden');
+                $('deviceLoginCode').value = '';
+                $('deviceLoginStatus').textContent = '';
             }
             function showForgotPassword(show=true) {
                 $('resetPasswordPanel').classList.toggle('hidden', !show);
@@ -3123,6 +3327,8 @@
                     let profile;
                     if (isOnlineConfigured()) {
                         profile = accountMode === 'signup' ? await createAccount(username, password) : await signIn(username, password);
+                        if (!profile)
+                            return;
                         state.username = session.username;
                         applyProfile(profile);
                         setConnection(true);
@@ -3202,6 +3408,7 @@
                 ui.left.classList.remove('hidden');
                 ui.right.classList.remove('hidden');
                 ui.bottom.classList.remove('hidden');
+                $('flyEnergyHud').classList.remove('hidden');
                 isPaused = false;
                 activeOverlay = '';
                 updateMobileControlsVisibility();
@@ -3215,6 +3422,97 @@
                 $('emailStatus').textContent = state.emailVerified ? `Verified: ${state.email}` : (state.email ? 'Email saved but not verified.' : 'Email is optional. Online accounts can verify it by receiving a code.');
                 $('emailCodeField').classList.toggle('hidden', !state.emailCodePending || state.emailVerified);
                 $('verifyEmailRow').classList.toggle('hidden', !state.emailCodePending || state.emailVerified);
+                $('settingsAccount').textContent = state.username;
+                $('deviceSecurityPanel').classList.add('hidden');
+                $('deviceSecurityStatus').textContent = '';
+            }
+            function appendDeviceEntry(root, title, sub, buttonText, buttonClass, onClick) {
+                const row = document.createElement('div');
+                row.className = 'device-entry';
+                const info = document.createElement('div');
+                const strong = document.createElement('strong');
+                strong.textContent = title;
+                const small = document.createElement('small');
+                small.textContent = sub;
+                info.append(strong, small);
+                row.appendChild(info);
+                if (buttonText) {
+                    const btn = document.createElement('button');
+                    btn.textContent = buttonText;
+                    if (buttonClass)
+                        btn.classList.add(buttonClass);
+                    btn.addEventListener('click', onClick);
+                    row.appendChild(btn);
+                }
+                root.appendChild(row);
+            }
+            async function loadDeviceSecurity() {
+                const panel = $('deviceSecurityPanel');
+                panel.classList.remove('hidden');
+                const attemptsRoot = $('deviceAttemptsList')
+                  , bannedRoot = $('bannedDevicesList');
+                attemptsRoot.replaceChildren();
+                bannedRoot.replaceChildren();
+                if (!session?.token || !state.emailVerified) {
+                    $('deviceSecurityStatus').textContent = 'Sign in to an online account and verify its email before managing device bans.';
+                    return;
+                }
+                $('deviceSecurityStatus').textContent = 'Loading device activity…';
+                try {
+                    const result = await postBackend('listDevices', {
+                        token: session.token
+                    });
+                    if (!result?.ok)
+                        throw new Error(result?.error || 'Could not load device security.');
+                    if (!(result.attempts || []).length) {
+                        const empty = document.createElement('small');
+                        empty.textContent = 'No recent sign-in attempts.';
+                        attemptsRoot.appendChild(empty);
+                    }
+                    for (const item of result.attempts || []) {
+                        const date = item.at ? new Date(item.at).toLocaleString() : 'Date unavailable';
+                        const canBan = !item.isCurrentDevice && !['BANNED', 'BLOCKED_BANNED_DEVICE'].includes(item.status);
+                        appendDeviceEntry(attemptsRoot, item.label, `${item.status.replaceAll('_', ' ')} · ${date}`, canBan ? 'BAN' : '', '', async () => {
+                            try {
+                                const done = await postBackend('banDevice', {
+                                    token: session.token,
+                                    attemptId: item.attemptId
+                                });
+                                if (!done?.ok)
+                                    throw new Error(done?.error || 'Could not ban device.');
+                                await loadDeviceSecurity();
+                            } catch (e) {
+                                $('deviceSecurityStatus').textContent = e.message;
+                            }
+                        }
+                        );
+                    }
+                    if (!(result.banned || []).length) {
+                        const empty = document.createElement('small');
+                        empty.textContent = 'No banned devices.';
+                        bannedRoot.appendChild(empty);
+                    }
+                    for (const item of result.banned || []) {
+                        const date = item.at ? new Date(item.at).toLocaleString() : 'Date unavailable';
+                        appendDeviceEntry(item.label, `Banned · ${date}`, 'UNBAN', 'unban', async () => {
+                            try {
+                                const done = await postBackend('unbanDevice', {
+                                    token: session.token,
+                                    banId: item.banId
+                                });
+                                if (!done?.ok)
+                                    throw new Error(done?.error || 'Could not unban device.');
+                                await loadDeviceSecurity();
+                            } catch (e) {
+                                $('deviceSecurityStatus').textContent = e.message;
+                            }
+                        }
+                        );
+                    }
+                    $('deviceSecurityStatus').textContent = 'Review unfamiliar browsers and ban them. A banned browser cannot sign in again until you unban it.';
+                } catch (e) {
+                    $('deviceSecurityStatus').textContent = e.message || 'Device security could not be loaded.';
+                }
             }
 
             // ---------- Input / movement / interactions ----------
@@ -3229,10 +3527,8 @@
                 const now = performance.now();
                 if (now - lastFlapAt < FLAP_COOLDOWN_MS)
                     return false;
-                if (flightCharges <= 0) {
-                    showToast('Flight energy is empty. Land to recharge!');
+                if (flightCharges <= 0)
                     return false;
-                }
                 // FLY can be spammed from the ground or mid-air. The short cooldown and velocity cap keep it controllable.
                 flightArcActive = true;
                 flightCharges--;
@@ -3245,7 +3541,6 @@
                 floatText(`FLY +${formatAmount(gain)} XP`, player.position.x, player.position.y + 2.5, player.position.z, '#91eaff');
                 playClick(720);
                 updateHud();
-                showToast(`FLY · ${flightCharges}/${flightMaxCharges} charges left`);
                 return true;
             }
             function jump() {
@@ -3518,8 +3813,6 @@
                     // Only record a new island once the player physically lands there.
                     state.islandsReached.push(index);
                     state.islandsReached.sort( (a, b) => a - b);
-                    showToast(`Island ${index + 1} reached! Flight power restored.`);
-                    floatText(`ISLAND ${index + 1} REACHED`, player.position.x, player.position.y + 4, player.position.z, '#a7f5db');
                     saveNow();
                 }
                 flightMaxCharges = maxFlyEnergyForLevel(state.level);
@@ -3717,7 +4010,6 @@
                     startFlight();
                 else if (flyHeld && flightCharges <= 0) {
                     flyHeld = false;
-                    showToast('FLY energy empty. Land to recharge.');
                 }
                 const previousY = player.position.y;
                 const keyboardForward = Number(keysDown.has('KeyW') || keysDown.has('ArrowUp')) - Number(keysDown.has('KeyS') || keysDown.has('ArrowDown'));
@@ -3766,7 +4058,6 @@
                         flightCharges = flightMaxCharges;
                         lastFlapAt = 0;
                         updateHud();
-                        showToast('Landed · flight energy recharged!');
                     }
                 }
                 // The island underside is solid from below: FLY cannot pass through the rock. Move beyond its edge, rise above the platform, then land.
@@ -3788,7 +4079,8 @@
                 isFlying = flightArcActive && !groundedNow;
                 if (running || isFlying)
                     locomotionPhase += dt * (isFlying ? 14 : (sprint ? 13.5 : 9.5));
-                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges} FLY charges`;
+                $('flightTimeText').textContent = `${flightCharges} / ${flightMaxCharges}`;
+                $('flyEnergyFill').style.width = `${flightMaxCharges > 0 ? THREE.MathUtils.clamp(flightCharges / flightMaxCharges, 0, 1) * 100 : 0}%`;
                 animateAvatar(playerAvatar, locomotionPhase, running, isFlying, sprint);
                 if (wish.lengthSq() > .02) {
                     const targetRotation = Math.atan2(-playerVelocity.x, -playerVelocity.z);
@@ -3931,8 +4223,27 @@
                     grounded: floorAt(player.position.x, player.position.z) !== null && player.position.y >= .70 && player.position.y <= .95 && playerVelocity.y <= 0
                 };
             }
+            function handleRevokedSession(message='This account session was ended because another device signed in.') {
+                if (!session)
+                    return;
+                session = null;
+                localStorage.removeItem('keybound_session');
+                state.online = false;
+                isPaused = true;
+                ui.topbar.classList.add('hidden');
+                ui.left.classList.add('hidden');
+                ui.right.classList.add('hidden');
+                ui.bottom.classList.add('hidden');
+                $('flyEnergyHud').classList.add('hidden');
+                $('mobileControls').classList.add('hidden');
+                activeOverlay = 'account';
+                $('deviceLoginPanel').classList.add('hidden');
+                $('accountOverlay').classList.remove('hidden');
+                $('accountError').textContent = message;
+                setConnection(false);
+            }
             async function networkHeartbeat(force=false) {
-                if (!session?.token || !isOnlineConfigured() || !state.online || progressionTransactionBusy || heartbeatInFlight)
+                if (!session?.token || !isOnlineConfigured() || !state.online || heartbeatInFlight)
                     return;
                 const now = Date.now();
                 const snapshot = movementSnapshot();
@@ -3945,12 +4256,17 @@
                     return;
                 heartbeatInFlight = true;
                 lastHeartbeatAt = now;
+                const verifySession = force || (now - lastSessionCheckAt > 2500);
+                if (verifySession)
+                    lastSessionCheckAt = now;
                 try {
-                    const result = await postBackend('heartbeat', snapshot, force);
+                    const result = await postBackend('heartbeat', snapshot, verifySession);
                     if (result?.ok) {
                         lastHeartbeatSnapshot = {
                             ...snapshot
                         };
+                    } else if (result?.error && /session is no longer active|signed in from another device|session belongs to another browser/i.test(result.error)) {
+                        handleRevokedSession(result.error);
                     }
                 } catch (e) {
                     console.warn('Movement sync failed', e);
@@ -4051,6 +4367,14 @@
             }
             );
             $('accountSubmit').addEventListener('click', accountSubmit);
+            $('completeDeviceLoginBtn').addEventListener('click', completeDeviceLogin);
+            $('cancelDeviceLoginBtn').addEventListener('click', cancelDeviceLogin);
+            $('deviceLoginCode').addEventListener('keydown', e => {
+                if (e.key === 'Enter')
+                    completeDeviceLogin();
+            }
+            );
+            $('deviceSecurityBtn').addEventListener('click', loadDeviceSecurity);
             $('guestBtn').addEventListener('click', playGuest);
             $('forgotPasswordBtn').addEventListener('click', () => showForgotPassword(true));
             $('requestResetCodeBtn').addEventListener('click', requestPasswordResetCode);
@@ -4092,6 +4416,7 @@
                 ui.left.classList.add('hidden');
                 ui.right.classList.add('hidden');
                 ui.bottom.classList.add('hidden');
+                $('flyEnergyHud').classList.add('hidden');
                 $('mobileControls').classList.add('hidden');
                 showHome();
             }
@@ -4142,6 +4467,7 @@
                 ui.left.classList.add('hidden');
                 ui.right.classList.add('hidden');
                 ui.bottom.classList.add('hidden');
+                $('flyEnergyHud').classList.add('hidden');
                 $('mobileControls').classList.add('hidden');
                 ui.account.classList.remove('hidden');
                 isPaused = true;
@@ -4179,9 +4505,10 @@
                 updateRemotes(dt);
                 if (frameCount % 6 === 0)
                     projectRemoteLabels();
-                if (!isPaused) {
+                if (session?.token && state.online) {
                     networkHeartbeat();
-                    pollRoom();
+                    if (!isPaused)
+                        pollRoom();
                 }
                 if (frameCount % 180 === 0)
                     maybeSave();
@@ -4202,6 +4529,8 @@
                         payload: JSON.stringify({
                             action: 'save',
                             token: session.token,
+                            deviceId: getDeviceId(),
+                            deviceLabel: getDeviceLabel(),
                             profile: profilePayload()
                         })
                     }));
