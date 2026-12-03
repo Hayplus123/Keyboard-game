@@ -1138,6 +1138,35 @@
                     <button class="primary" id="accountSubmit">SIGN IN →</button>
                     <button class="secondary" id="guestBtn">Play local demo</button>
                 </div>
+                <div class="row-buttons" id="forgotPasswordRow" style="justify-content:flex-end;margin-top:2px">
+                    <button class="text-btn" id="forgotPasswordBtn" type="button">Forgot password?</button>
+                </div>
+                <div id="resetPasswordPanel" class="notice hidden" style="text-align:left">
+                    <b>Reset your password</b>
+                    <p style="margin:5px 0 8px">A code will be sent only to the verified email already linked to this account.</p>
+                    <div class="row-buttons" style="margin-top:5px">
+                        <button class="secondary" id="requestResetCodeBtn" type="button">SEND RESET CODE</button>
+                        <button class="text-btn" id="cancelResetBtn" type="button">CANCEL</button>
+                    </div>
+                    <div id="resetCodeFields" class="hidden">
+                        <div class="field">
+                            <label for="resetCodeInput">EMAIL CODE</label>
+                            <input id="resetCodeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+                        </div>
+                        <div class="field">
+                            <label for="resetPasswordInput">NEW PASSWORD</label>
+                            <input id="resetPasswordInput" type="password" autocomplete="new-password" maxlength="64" placeholder="At least 8 characters">
+                        </div>
+                        <div class="field">
+                            <label for="resetPasswordConfirmInput">CONFIRM NEW PASSWORD</label>
+                            <input id="resetPasswordConfirmInput" type="password" autocomplete="new-password" maxlength="64" placeholder="Enter it again">
+                        </div>
+                        <div class="row-buttons">
+                            <button class="primary" id="completePasswordResetBtn" type="button">CHANGE PASSWORD</button>
+                        </div>
+                    </div>
+                    <div id="resetPasswordMessage" style="font-size:11px;font-weight:800;margin-top:8px"></div>
+                </div>
                 <div class="notice" id="backendNotice">Local demo is available now. Shared accounts and multiplayer use the Apps Script URL already configured in this build. Use a unique password; do not reuse an important password.</div>
             </div>
         </div>
@@ -1282,8 +1311,13 @@
             const CONFIG = {
                 API_URL: 'https://script.google.com/macros/s/AKfycbzS1E3FW1TLbnFmu1TtT_PZRVnkvFCShrMRmjfN_QVKeNC67r1Eo4EOFzQjEdZsvSvRSQ/exec',
                 ROOM_ID: 'friends-room',
-                SEND_INTERVAL_MS: 850,
-                POLL_INTERVAL_MS: 900,
+                // Apps Script is not a websocket server. Stream movement snapshots only while moving,
+                // throttle them to ~8/sec, and interpolate remote avatars between snapshots.
+                SEND_INTERVAL_MS: 125,
+                POLL_INTERVAL_MS: 250,
+                IDLE_HEARTBEAT_MS: 1800,
+                RESULT_POLL_MS: 180,
+                RESULT_TIMEOUT_MS: 15000,
                 SAVE_INTERVAL_MS: 5000
             };
 
@@ -1327,6 +1361,11 @@
             let lastNetworkAt = 0;
             let lastRoomPollAt = 0;
             let lastHeartbeatAt = 0;
+            let lastHeartbeatSnapshot = null;
+            let heartbeatInFlight = false;
+            let roomPollInFlight = false;
+            let progressionTransactionBusy = false;
+            let flyHeld = false;
             let lastTreadmillAwardAt = 0;
             let frameCount = 0;
             const keysDown = new Set();
@@ -1796,6 +1835,7 @@
                 interactables.push({
                     type: 'trophy',
                     group: trophyPad,
+                    trophy,
                     island: index,
                     label: 'COLLECT TROPHY · RETURN TO ISLAND 1'
                 });
@@ -2416,7 +2456,7 @@
             }
             let rebirthBusy = false;
             async function tryRebirth() {
-                if (rebirthBusy)
+                if (rebirthBusy || progressionTransactionBusy)
                     return;
                 const req = requiredRebirthLevel();
                 if (state.level < req) {
@@ -2426,16 +2466,7 @@
                 const nextMultiplier = Math.max(1, state.rebirths + 1) + wingXpBonus();
                 if (!confirm(`Rebirth now? Your speed and current-level XP reset. Rebirth ${state.rebirths + 1} will give multiplier x${formatAmount(nextMultiplier)}.`))
                     return;
-                rebirthBusy = true;
-                $('rebirthBtn').disabled = true;
-                try {
-                    // Persist the qualifying level first. Otherwise a fast level-up followed by
-                    // rebirth could reach Apps Script before the 5-second autosave and be rejected.
-                    const preSaved = await saveNow();
-                    if (isOnlineConfigured() && session?.token && !preSaved) {
-                        showToast('Could not sync your qualifying level. Please retry the rebirth.');
-                        return;
-                    }
+                if (!isOnlineConfigured() || !session?.token) {
                     state.rebirths++;
                     state.level = 1;
                     state.xp = 0;
@@ -2446,19 +2477,104 @@
                     flightMaxCharges = maxFlyEnergyForLevel(state.level);
                     flightCharges = flightMaxCharges;
                     flightArcActive = false;
+                    flyHeld = false;
                     lastFlapAt = 0;
                     player.position.copy(checkpointSpawn(0));
                     playerVelocity.set(0, 0, 0);
-                    showToast(`REBIRTH ${state.rebirths}! Multiplier x${multiplier().toFixed(2)}`);
-                    playClick(330);
+                    showToast(`REBIRTH ${state.rebirths}! Multiplier x${formatAmount(multiplier())}`);
                     updateHud();
                     renderTreadmills();
-                    const saved = await saveNow();
-                    if (isOnlineConfigured() && session?.token && !saved)
-                        showToast('Rebirth is saved locally; online sync needs another try.');
+                    writeLocalProfile();
+                    playClick(330);
+                    return;
+                }
+                rebirthBusy = true;
+                progressionTransactionBusy = true;
+                $('rebirthBtn').disabled = true;
+                const previous = {
+                    rebirths: state.rebirths,
+                    level: state.level,
+                    xp: state.xp,
+                    speed: state.speed,
+                    treadmillTier: state.treadmillTier,
+                    checkpoint: state.checkpoint,
+                    currentIsland,
+                    position: player.position.clone(),
+                    velocity: playerVelocity.clone(),
+                    flyCharges: flightCharges,
+                    flyMaxCharges: flightMaxCharges
+                };
+                const qualifyingProfile = profilePayload();
+                // Apply the reset immediately. Online verification runs in the background.
+                state.rebirths++;
+                state.level = 1;
+                state.xp = 0;
+                state.speed = 0;
+                state.treadmillTier = treadmillTierForRebirths(state.rebirths);
+                state.checkpoint = 0;
+                currentIsland = 0;
+                flightMaxCharges = 1;
+                flightCharges = 1;
+                flightArcActive = false;
+                flyHeld = false;
+                lastFlapAt = 0;
+                player.position.copy(checkpointSpawn(0));
+                playerVelocity.set(0, 0, 0);
+                showToast(`REBIRTH ${state.rebirths}! Syncing…`);
+                playClick(330);
+                updateHud();
+                renderTreadmills();
+                writeLocalProfile();
+                try {
+                    const first = await postBackend('save', {
+                        token: session.token,
+                        profile: qualifyingProfile
+                    }, true);
+                    if (!first?.ok)
+                        throw new Error(first?.error || 'The qualifying level could not be verified.');
+                    const committed = await postBackend('save', {
+                        token: session.token,
+                        profile: profilePayload()
+                    }, true);
+                    if (!committed?.ok)
+                        throw new Error(committed?.error || 'The rebirth could not be verified.');
+                    showToast(`REBIRTH ${state.rebirths} verified · x${formatAmount(multiplier())}`);
+                } catch (error) {
+                    let reconciled = false;
+                    try {
+                        const latest = await postBackend('resume', {
+                            token: session.token
+                        }, true);
+                        if (latest?.ok && latest.profile && Number(latest.profile.rebirths) >= previous.rebirths + 1) {
+                            applyProfile(latest.profile);
+                            reconciled = true;
+                            showToast(`REBIRTH ${state.rebirths} verified after reconnect.`);
+                        }
+                    } catch (reconcileError) {}
+                    if (!reconciled) {
+                        state.rebirths = previous.rebirths;
+                        state.level = previous.level;
+                        state.xp = previous.xp;
+                        state.speed = previous.speed;
+                        state.treadmillTier = previous.treadmillTier;
+                        state.checkpoint = previous.checkpoint;
+                        currentIsland = previous.currentIsland;
+                        player.position.copy(previous.position);
+                        playerVelocity.copy(previous.velocity);
+                        flightCharges = previous.flyCharges;
+                        flightMaxCharges = previous.flyMaxCharges;
+                        flightArcActive = false;
+                        flyHeld = false;
+                        updateHud();
+                        renderTreadmills();
+                        writeLocalProfile();
+                        showToast(`Rebirth rolled back: ${error.message || 'server verification failed'}`);
+                    }
                 } finally {
+                    progressionTransactionBusy = false;
                     rebirthBusy = false;
                     $('rebirthBtn').disabled = false;
+                    saveNow(true);
                 }
             }
             function updateHud() {
@@ -2678,7 +2794,7 @@
                 }, material, 256);
                 return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
             }
-            function jsonp(params, timeout=9000) {
+            function jsonp(params, timeout=6000) {
                 return new Promise( (resolve, reject) => {
                     if (!isOnlineConfigured())
                         return reject(new Error('Backend is not configured.'));
@@ -2707,17 +2823,19 @@
                 }
                 );
             }
-            async function postBackend(action, payload={}, expectResult=true) {
+            async function beginBackendRequest(action, payload={}, expectResult=true) {
                 if (!isOnlineConfigured())
                     throw new Error('Backend is not configured.');
-                const nonce = randomId();
+                const nonce = expectResult ? randomId() : '';
+                const request = {
+                    action,
+                    room: CONFIG.ROOM_ID,
+                    ...payload
+                };
+                if (nonce)
+                    request.nonce = nonce;
                 const body = new URLSearchParams({
-                    payload: JSON.stringify({
-                        action,
-                        nonce,
-                        room: CONFIG.ROOM_ID,
-                        ...payload
-                    })
+                    payload: JSON.stringify(request)
                 });
                 await fetch(CONFIG.API_URL, {
                     method: 'POST',
@@ -2727,23 +2845,32 @@
                     },
                     body
                 });
-                if (!expectResult)
-                    return {
-                        ok: true
-                    };
+                return nonce;
+            }
+            async function waitBackendResult(nonce, timeout=CONFIG.RESULT_TIMEOUT_MS) {
                 const start = Date.now();
-                while (Date.now() - start < 10000) {
-                    await new Promise(r => setTimeout(r, 350));
+                let delay = CONFIG.RESULT_POLL_MS;
+                while (Date.now() - start < timeout) {
                     try {
                         const result = await jsonp({
                             action: 'result',
                             nonce
-                        }, 3000);
+                        }, 2500);
                         if (result && result.ready)
                             return result.data;
-                    } catch (e) {}
+                    } catch (error) {}
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay = Math.min(350, delay + 25);
                 }
-                throw new Error('The server did not confirm the request.');
+                throw new Error('The server did not confirm the request in time. Your local action can be retried.');
+            }
+            async function postBackend(action, payload={}, expectResult=true) {
+                const nonce = await beginBackendRequest(action, payload, expectResult);
+                if (!expectResult)
+                    return {
+                        ok: true
+                    };
+                return waitBackendResult(nonce);
             }
             async function createAccount(username, password) {
                 const result = await postBackend('register', {
@@ -2777,7 +2904,99 @@
                 localStorage.setItem('keybound_session', JSON.stringify(session));
                 return result.profile;
             }
-            async function saveNow() {
+            function showForgotPassword(show=true) {
+                $('resetPasswordPanel').classList.toggle('hidden', !show);
+                $('forgotPasswordRow').classList.toggle('hidden', show || accountMode !== 'login');
+                $('resetCodeFields').classList.add('hidden');
+                $('resetPasswordMessage').textContent = '';
+                if (show) {
+                    $('resetPasswordPanel').scrollIntoView({
+                        block: 'nearest',
+                        behavior: 'smooth'
+                    });
+                    $('resetPasswordMessage').textContent = 'Enter your account username above, then request a code.';
+                }
+            }
+            async function requestPasswordResetCode() {
+                const username = $('usernameInput').value.trim();
+                if (!/^[A-Za-z0-9_]{3,18}$/.test(username)) {
+                    $('resetPasswordMessage').textContent = 'Enter your account username above first.';
+                    return;
+                }
+                if (!isOnlineConfigured()) {
+                    $('resetPasswordMessage').textContent = 'Password reset is available for online accounts with a verified email.';
+                    return;
+                }
+                const button = $('requestResetCodeBtn');
+                button.disabled = true;
+                button.textContent = 'SENDING…';
+                try {
+                    const result = await postBackend('requestPasswordReset', {
+                        username
+                    });
+                    if (!result?.ok)
+                        throw new Error(result?.error || 'Could not start password reset.');
+                    $('resetCodeFields').classList.remove('hidden');
+                    $('resetPasswordMessage').textContent = result.message || 'If this account has a verified email, a reset code has been sent. Check your inbox and Spam folder.';
+                    $('resetCodeInput').focus();
+                } catch (error) {
+                    $('resetPasswordMessage').textContent = error.message || 'Could not request a reset code.';
+                } finally {
+                    button.disabled = false;
+                    button.textContent = 'RESEND RESET CODE';
+                }
+            }
+            async function completePasswordReset() {
+                const username = $('usernameInput').value.trim();
+                const code = $('resetCodeInput').value.trim();
+                const password = $('resetPasswordInput').value;
+                const confirmPassword = $('resetPasswordConfirmInput').value;
+                if (!/^[A-Za-z0-9_]{3,18}$/.test(username)) {
+                    $('resetPasswordMessage').textContent = 'Enter your username above.';
+                    return;
+                }
+                if (!/^\d{6}$/.test(code)) {
+                    $('resetPasswordMessage').textContent = 'Enter the 6-digit email code.';
+                    return;
+                }
+                if (password.length < 8 || password.length > 64) {
+                    $('resetPasswordMessage').textContent = 'New password must be 8–64 characters.';
+                    return;
+                }
+                if (password !== confirmPassword) {
+                    $('resetPasswordMessage').textContent = 'The new passwords do not match.';
+                    return;
+                }
+                const button = $('completePasswordResetBtn');
+                button.disabled = true;
+                button.textContent = 'VERIFYING…';
+                try {
+                    const result = await postBackend('completePasswordReset', {
+                        username,
+                        code,
+                        newPassword: password
+                    });
+                    if (!result?.ok)
+                        throw new Error(result?.error || 'Password reset failed.');
+                    $('passwordInput').value = '';
+                    $('resetCodeInput').value = '';
+                    $('resetPasswordInput').value = '';
+                    $('resetPasswordConfirmInput').value = '';
+                    showForgotPassword(false);
+                    $('accountError').textContent = 'Password changed successfully. Sign in with your new password.';
+                    $('passwordInput').focus();
+                } catch (error) {
+                    $('resetPasswordMessage').textContent = error.message || 'Password reset failed.';
+                } finally {
+                    button.disabled = false;
+                    button.textContent = 'CHANGE PASSWORD';
+                }
+            }
+            async function saveNow(force=false) {
+                if (progressionTransactionBusy && !force) {
+                    writeLocalProfile();
+                    return true;
+                }
                 lastSaveAt = performance.now();
                 writeLocalProfile();
                 if (!isOnlineConfigured() || !session?.token)
@@ -3005,7 +3224,7 @@
                 active: false
             };
             function startFlight() {
-                if (isPaused)
+                if (isPaused || !flyHeld)
                     return false;
                 const now = performance.now();
                 if (now - lastFlapAt < FLAP_COOLDOWN_MS)
@@ -3061,7 +3280,10 @@
                 if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
                     e.preventDefault();
                 if (e.code === 'Space') {
-                    startFlight();
+                    if (!flyHeld) {
+                        flyHeld = true;
+                        startFlight();
+                    }
                     return;
                 }
                 if (e.code === 'KeyR' && player.position.y < -.5) {
@@ -3079,9 +3301,15 @@
                     interact();
             }
             );
-            document.addEventListener('keyup', e => keysDown.delete(e.code));
+            document.addEventListener('keyup', e => {
+                keysDown.delete(e.code);
+                if (e.code === 'Space')
+                    flyHeld = false;
+            }
+            );
             window.addEventListener('blur', () => {
                 keysDown.clear();
+                flyHeld = false;
                 mobileSprintHeld = false;
                 mobileInput.x = 0;
                 mobileInput.y = 0;
@@ -3136,11 +3364,23 @@
                 ;
                 base.addEventListener('pointerup', release);
                 base.addEventListener('pointercancel', release);
-                $('mobileFly').addEventListener('pointerdown', e => {
+                const flyButton = $('mobileFly');
+                const stopTouchFly = () => {
+                    flyHeld = false;
+                }
+                ;
+                flyButton.addEventListener('pointerdown', e => {
                     e.preventDefault();
+                    flyHeld = true;
+                    try {
+                        flyButton.setPointerCapture(e.pointerId);
+                    } catch (err) {}
                     startFlight();
                 }
                 );
+                flyButton.addEventListener('pointerup', stopTouchFly);
+                flyButton.addEventListener('pointercancel', stopTouchFly);
+                flyButton.addEventListener('lostpointercapture', stopTouchFly);
                 $('mobileJump').addEventListener('pointerdown', e => {
                     e.preventDefault();
                     jump();
@@ -3207,7 +3447,7 @@
                 const floor = floorAt(player.position.x, player.position.z);
                 return currentIsland === 0 && floor !== null && player.position.y >= floor - .08 && player.position.y <= floor + .18 && Math.abs(player.position.x - p.x) < 3.9 && Math.abs(player.position.z - p.z) < 1.65;
             }
-            async function resetToIslandOne(message='Returned to Island 1.') {
+            function moveToIslandOneLocal(message='Returned to Island 1.') {
                 state.checkpoint = 0;
                 currentIsland = 0;
                 (keyObjectsByIsland.get(0) || []).forEach(k => k.occupied = false);
@@ -3217,14 +3457,53 @@
                 playerVelocity.set(0, 0, 0);
                 flightArcActive = false;
                 isFlying = false;
+                flyHeld = false;
                 flightBoostFlash = 0;
                 lastFlapAt = 0;
                 flightMaxCharges = maxFlyEnergyForLevel(state.level);
                 flightCharges = flightMaxCharges;
-                await saveNow();
                 updateHud();
                 if (message)
                     showToast(message);
+            }
+            async function resetToIslandOne(message='Returned to Island 1.') {
+                moveToIslandOneLocal(message);
+                await saveNow();
+            }
+            let trophyTransactionBusy = false;
+            const trophyBounceAnimations = [];
+            function hideTrophyOptimistically(item) {
+                const mesh = item?.trophy;
+                if (!mesh)
+                    return;
+                mesh.scale.setScalar(.01);
+                mesh.visible = false;
+            }
+            function animateTrophyReturn(item) {
+                const mesh = item?.trophy;
+                if (!mesh)
+                    return;
+                mesh.visible = true;
+                mesh.scale.setScalar(.08);
+                trophyBounceAnimations.push({
+                    mesh,
+                    start: performance.now(),
+                    duration: 520
+                });
+            }
+            function updateTrophyBounceAnimations() {
+                const now = performance.now();
+                for (let i = trophyBounceAnimations.length - 1; i >= 0; i--) {
+                    const a = trophyBounceAnimations[i];
+                    const t = Math.min(1, (now - a.start) / a.duration);
+                    const bounce = Math.sin(t * Math.PI * 2.5) * (1 - t) * .22;
+                    const s = t < .55 ? THREE.MathUtils.lerp(.08, 1.16, t / .55) : THREE.MathUtils.lerp(1.16, 1, (t - .55) / .45);
+                    a.mesh.scale.setScalar(Math.max(.01, s + bounce));
+                    if (t >= 1) {
+                        a.mesh.scale.setScalar(1);
+                        trophyBounceAnimations.splice(i, 1);
+                    }
+                }
             }
             function recordIslandReached(index) {
                 if (index < 0 || index >= islands.length)
@@ -3255,54 +3534,132 @@
                     return;
                 }
                 if (item.type === 'trophy') {
+                    if (trophyTransactionBusy)
+                        return;
                     const idx = item.island;
                     if (!state.islandsReached.includes(idx)) {
                         showToast('Reach this island first.');
                         return;
                     }
-                    const reward = 1 + idx;
+                    const reward = idx + 1;
                     if (state.online && session?.token && isOnlineConfigured()) {
-                        const saved = await saveNow();
-                        if (!saved) {
-                            showToast('Could not sync your island progress. Try again.');
+                        if (progressionTransactionBusy)
                             return;
-                        }
-                        try {
-                            await networkHeartbeat(true);
-                            const result = await postBackend('collectTrophy', {
-                                token: session.token,
-                                island: idx
-                            }, true);
-                            if (!result?.ok)
-                                throw new Error(result?.error || 'The server could not confirm this trophy.');
-                            state.trophies = Math.max(0, Number(result.trophies) || 0);
-                            if (!state.islandsClaimed.includes(idx)) {
-                                state.islandsClaimed.push(idx);
-                                state.islandsClaimed.sort( (a, b) => a - b);
-                            }
-                        } catch (error) {
-                            showToast(error.message || 'Trophy collection failed.');
-                            return;
-                        }
-                    } else {
-                        if (localTrophyTripNeedsIsland) {
-                            showToast('Reach another island after returning to Island 1 before collecting again.');
-                            return;
-                        }
+                        trophyTransactionBusy = true;
+                        progressionTransactionBusy = true;
+                        const previousTrophies = state.trophies;
+                        const previousClaims = [...state.islandsClaimed];
+                        const savedProfile = profilePayload();
+                        const landedSnapshot = {
+                            x: player.position.x,
+                            y: player.position.y,
+                            z: player.position.z,
+                            rotation: player.rotation.y,
+                            level: state.level,
+                            speed: Math.floor(state.speed),
+                            island: idx,
+                            wingIndex: state.wingIndex,
+                            moving: false,
+                            sprinting: false,
+                            flying: false,
+                            grounded: true
+                        };
+                        // Optimistic reward and return happen immediately. Backend checks run after the player sees the result.
                         state.trophies += reward;
                         if (!state.islandsClaimed.includes(idx)) {
                             state.islandsClaimed.push(idx);
                             state.islandsClaimed.sort( (a, b) => a - b);
                         }
-                        localTrophyTripNeedsIsland = true;
+                        hideTrophyOptimistically(item);
+                        moveToIslandOneLocal('Trophy collected · verifying reward…');
+                        floatText(`+${reward} TROPHIES`, landedSnapshot.x, landedSnapshot.y + 3, landedSnapshot.z, '#ffe08a');
+                        playClick(820);
+                        renderShop();
+                        updateHud();
                         writeLocalProfile();
+                        (async () => {
+                            try {
+                                const saved = await postBackend('save', {
+                                    token: session.token,
+                                    profile: savedProfile
+                                }, true);
+                                if (!saved?.ok)
+                                    throw new Error(saved?.error || 'Island progress could not be verified.');
+                                const beat = await postBackend('heartbeat', {
+                                    token: session.token,
+                                    ...landedSnapshot
+                                }, true);
+                                if (!beat?.ok)
+                                    throw new Error(beat?.error || 'Your island landing could not be verified.');
+                                const result = await postBackend('collectTrophy', {
+                                    token: session.token,
+                                    island: idx
+                                }, true);
+                                if (!result?.ok)
+                                    throw new Error(result?.error || 'The server rejected this trophy.');
+                                state.trophies = Math.max(0, Number(result.trophies) || 0);
+                                if (!state.islandsClaimed.includes(idx)) {
+                                    state.islandsClaimed.push(idx);
+                                    state.islandsClaimed.sort( (a, b) => a - b);
+                                }
+                                animateTrophyReturn(item);
+                                updateHud();
+                                renderShop();
+                                writeLocalProfile();
+                                showToast(`Trophy verified · +${reward} trophies`);
+                                await saveNow(true);
+                            } catch (error) {
+                                // Reconcile first in case the backend accepted the trophy but the result poll timed out.
+                                let reconciled = false;
+                                try {
+                                    const latest = await postBackend('resume', {
+                                        token: session.token
+                                    }, true);
+                                    if (latest?.ok && latest.profile) {
+                                        const serverTrophies = Number(latest.profile.trophies) || 0;
+                                        if (serverTrophies >= previousTrophies + reward) {
+                                            state.trophies = serverTrophies;
+                                            state.islandsClaimed = Array.isArray(latest.profile.islandsClaimed) ? latest.profile.islandsClaimed : previousClaims;
+                                            reconciled = true;
+                                        }
+                                    }
+                                } catch (reconcileError) {}
+                                if (!reconciled) {
+                                    state.trophies = previousTrophies;
+                                    state.islandsClaimed = previousClaims;
+                                }
+                                animateTrophyReturn(item);
+                                updateHud();
+                                renderShop();
+                                writeLocalProfile();
+                                showToast(reconciled ? 'Trophy verified after retry.' : `Trophy bounced back: ${error.message || 'verification failed'}`);
+                                if (reconciled)
+                                    await saveNow(true);
+                            } finally {
+                                progressionTransactionBusy = false;
+                                trophyTransactionBusy = false;
+                            }
+                        }
+                        )();
+                        return;
                     }
-                    showToast(`Island ${idx + 1} trophy · +${reward.toLocaleString()} trophies! You can earn this again after another island trip.`);
+                    if (localTrophyTripNeedsIsland) {
+                        showToast('Reach another island after returning to Island 1 before collecting again.');
+                        return;
+                    }
+                    state.trophies += reward;
+                    if (!state.islandsClaimed.includes(idx)) {
+                        state.islandsClaimed.push(idx);
+                        state.islandsClaimed.sort( (a, b) => a - b);
+                    }
+                    localTrophyTripNeedsIsland = true;
+                    hideTrophyOptimistically(item);
+                    setTimeout( () => animateTrophyReturn(item), 380);
                     floatText(`+${reward} TROPHIES`, player.position.x, player.position.y + 3, player.position.z, '#ffe08a');
                     playClick(820);
-                    await resetToIslandOne('Trophy collected · back to Island 1.');
+                    moveToIslandOneLocal(`Island ${idx + 1} trophy · +${reward.toLocaleString()} trophies!`);
                     renderShop();
-                    updateHud();
+                    writeLocalProfile();
                     return;
                 }
                 if (item.type === 'treadmill') {
@@ -3356,6 +3713,12 @@
             function updateMovement(dt) {
                 if (isPaused)
                     return;
+                if (flyHeld && flightCharges > 0 && performance.now() - lastFlapAt >= FLAP_COOLDOWN_MS)
+                    startFlight();
+                else if (flyHeld && flightCharges <= 0) {
+                    flyHeld = false;
+                    showToast('FLY energy empty. Land to recharge.');
+                }
                 const previousY = player.position.y;
                 const keyboardForward = Number(keysDown.has('KeyW') || keysDown.has('ArrowUp')) - Number(keysDown.has('KeyS') || keysDown.has('ArrowDown'));
                 const keyboardSide = Number(keysDown.has('KeyD') || keysDown.has('ArrowRight')) - Number(keysDown.has('KeyA') || keysDown.has('ArrowLeft'));
@@ -3548,45 +3911,67 @@
                     r.tag.style.display = p.z < 1 ? 'block' : 'none';
                 }
             }
+            function movementSnapshot() {
+                return {
+                    token: session.token,
+                    x: player.position.x,
+                    y: player.position.y,
+                    z: player.position.z,
+                    vx: playerVelocity.x,
+                    vy: playerVelocity.y,
+                    vz: playerVelocity.z,
+                    rotation: player.rotation.y,
+                    level: state.level,
+                    speed: Math.floor(state.speed),
+                    island: currentIsland,
+                    wingIndex: state.wingIndex,
+                    moving: Math.hypot(playerVelocity.x, playerVelocity.z) > .8,
+                    sprinting: keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') || mobileSprintHeld,
+                    flying: isFlying,
+                    grounded: floorAt(player.position.x, player.position.z) !== null && player.position.y >= .70 && player.position.y <= .95 && playerVelocity.y <= 0
+                };
+            }
             async function networkHeartbeat(force=false) {
-                if (!session?.token || !isOnlineConfigured() || !state.online)
+                if (!session?.token || !isOnlineConfigured() || !state.online || progressionTransactionBusy || heartbeatInFlight)
                     return;
                 const now = Date.now();
+                const snapshot = movementSnapshot();
+                const prior = lastHeartbeatSnapshot;
+                const moved = !prior || Math.abs(snapshot.x - prior.x) > .06 || Math.abs(snapshot.y - prior.y) > .06 || Math.abs(snapshot.z - prior.z) > .06 || Math.abs(snapshot.rotation - prior.rotation) > .03 || snapshot.island !== prior.island || snapshot.flying !== prior.flying || snapshot.moving !== prior.moving;
+                const moving = snapshot.moving || snapshot.flying;
                 if (!force && now - lastHeartbeatAt < CONFIG.SEND_INTERVAL_MS)
                     return;
+                if (!force && !moved && now - lastHeartbeatAt < CONFIG.IDLE_HEARTBEAT_MS)
+                    return;
+                heartbeatInFlight = true;
                 lastHeartbeatAt = now;
                 try {
-                    await postBackend('heartbeat', {
-                        token: session.token,
-                        x: player.position.x,
-                        y: player.position.y,
-                        z: player.position.z,
-                        rotation: player.rotation.y,
-                        level: state.level,
-                        speed: Math.floor(state.speed),
-                        island: currentIsland,
-                        wingIndex: state.wingIndex,
-                        moving: playerVelocity.lengthSq() > .8,
-                        sprinting: keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') || mobileSprintHeld,
-                        flying: isFlying
-                    }, false);
+                    const result = await postBackend('heartbeat', snapshot, force);
+                    if (result?.ok) {
+                        lastHeartbeatSnapshot = {
+                            ...snapshot
+                        };
+                    }
                 } catch (e) {
-                    console.warn('Heartbeat failed', e);
+                    console.warn('Movement sync failed', e);
+                } finally {
+                    heartbeatInFlight = false;
                 }
             }
             async function pollRoom() {
-                if (!session?.token || !isOnlineConfigured() || !state.online)
+                if (!session?.token || !isOnlineConfigured() || !state.online || roomPollInFlight || progressionTransactionBusy)
                     return;
                 const now = Date.now();
                 if (now - lastRoomPollAt < CONFIG.POLL_INTERVAL_MS)
                     return;
                 lastRoomPollAt = now;
+                roomPollInFlight = true;
                 try {
                     const result = await jsonp({
                         action: 'room',
                         room: CONFIG.ROOM_ID,
                         playerId: session.playerId
-                    });
+                    }, 5000);
                     if (!result.ok)
                         return;
                     const seen = new Set();
@@ -3606,6 +3991,9 @@
                             x: p.x,
                             y: p.y,
                             z: p.z,
+                            vx: Number(p.vx) || 0,
+                            vy: Number(p.vy) || 0,
+                            vz: Number(p.vz) || 0,
                             rotation: p.rotation || 0,
                             at: performance.now()
                         });
@@ -3620,6 +4008,8 @@
                     }
                 } catch (e) {
                     console.warn('Room poll failed', e);
+                } finally {
+                    roomPollInFlight = false;
                 }
             }
             function updateRemotes(dt) {
@@ -3627,8 +4017,10 @@
                     const target = remoteTargets.get(id);
                     if (!target)
                         continue;
-                    r.group.position.lerp(new THREE.Vector3(target.x,target.y,target.z), 1 - Math.exp(-8 * dt));
-                    r.group.rotation.y = lerpAngle(r.group.rotation.y, target.rotation, 1 - Math.exp(-8 * dt));
+                    const snapAge = Math.min(.22, Math.max(0, (performance.now() - target.at) / 1000));
+                    const predicted = new THREE.Vector3(target.x,target.y,target.z).add(new THREE.Vector3(target.vx,target.vy,target.vz).multiplyScalar(snapAge));
+                    r.group.position.lerp(predicted, 1 - Math.exp(-18 * dt));
+                    r.group.rotation.y = lerpAngle(r.group.rotation.y, target.rotation, 1 - Math.exp(-18 * dt));
                     if (r.moving || r.flying)
                         r.phase += dt * (r.flying ? 14 : (r.sprinting ? 13.5 : 9));
                     animateAvatar(r.avatar, r.phase, r.moving, r.flying, r.sprinting);
@@ -3643,6 +4035,8 @@
                 $('accountSubmit').textContent = 'SIGN IN →';
                 $('passwordInput').setAttribute('autocomplete', 'current-password');
                 $('accountError').textContent = '';
+                $('forgotPasswordRow').classList.remove('hidden');
+                showForgotPassword(false);
             }
             );
             $('signupTab').addEventListener('click', () => {
@@ -3652,10 +4046,16 @@
                 $('accountSubmit').textContent = 'CREATE ACCOUNT';
                 $('passwordInput').setAttribute('autocomplete', 'new-password');
                 $('accountError').textContent = '';
+                $('forgotPasswordRow').classList.add('hidden');
+                showForgotPassword(false);
             }
             );
             $('accountSubmit').addEventListener('click', accountSubmit);
             $('guestBtn').addEventListener('click', playGuest);
+            $('forgotPasswordBtn').addEventListener('click', () => showForgotPassword(true));
+            $('requestResetCodeBtn').addEventListener('click', requestPasswordResetCode);
+            $('completePasswordResetBtn').addEventListener('click', completePasswordReset);
+            $('cancelResetBtn').addEventListener('click', () => showForgotPassword(false));
             $('passwordInput').addEventListener('keydown', e => {
                 if (e.key === 'Enter')
                     accountSubmit();
@@ -3775,18 +4175,16 @@
                 }
                 updateKeyAnimations();
                 updateParticles(dt);
+                updateTrophyBounceAnimations();
                 updateRemotes(dt);
-                updateDecor(dt);
-                if (frameCount % 12 === 0) {
+                if (frameCount % 6 === 0)
                     projectRemoteLabels();
-                }
-                if (frameCount % 12 === 0) {
+                if (!isPaused) {
                     networkHeartbeat();
                     pollRoom();
                 }
-                if (frameCount % 180 === 0) {
+                if (frameCount % 180 === 0)
                     maybeSave();
-                }
                 renderer.render(scene, camera);
             }
             window.addEventListener('resize', () => {
